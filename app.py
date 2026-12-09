@@ -4,6 +4,7 @@ import joblib
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
+import plotly.io as pio
 import streamlit as st
 
 from watch_infer import load_upload, run
@@ -50,7 +51,7 @@ section[data-testid="stSidebar"] * { color: var(--ink); }
 .box small { display:block; font-weight:400; color:var(--muted); font-size:.78rem; }
 .arr { color:var(--muted); font-size:1.3rem; }
 .verdict { display:inline-block; padding: 3px 10px; border-radius: 99px; font-size: .8rem; font-weight: 700; }
-.note { background:var(--soft); border-left: 4px solid #3B6FD8; padding: 10px 14px; border-radius: 8px;
+.note { background:var(--soft); border-left: 3px solid var(--accent); padding: 10px 14px; border-radius: 8px;
         color:var(--ink2); font-size:.9rem; }
 .stories { display:flex; gap:18px; overflow-x:auto; padding: 6px 2px 14px 2px; }
 .story { text-align:center; min-width: 92px; }
@@ -185,6 +186,46 @@ section[data-testid="stSidebar"] [data-testid="stCaptionContainer"] * { color: v
 .wk .l { font-size: .7rem; color: var(--muted); margin-top: 3px; }
 .badge { display:inline-block; font-size:.68rem; font-weight:700; padding:2px 8px; border-radius:99px; background: #F5D9A8; color:#6B4A0F; margin-left:6px; }
 @media (max-width:640px){ .title{font-size:1.5rem;} .hero h1{font-size:1.7rem;} .hero .pulse{display:none;} .h{font-size:1.15rem;} }
+
+.step { display:flex; align-items:center; gap:10px; font-family:'Fraunces',serif; font-size:1.15rem; font-weight:600; color:var(--ink); margin: 2px 0 10px 0; }
+.step span { width:26px; height:26px; border-radius:50%; background:var(--accent); color:white; display:flex; align-items:center;
+      justify-content:center; font-family:'DM Sans',sans-serif; font-size:.82rem; font-weight:700; }
+.step small { font-family:'DM Sans',sans-serif; font-size:.8rem; font-weight:400; color:var(--muted); }
+[data-testid="stForm"] { border-radius: 16px !important; padding: 18px 20px !important; }
+[data-testid="stMain"] [data-testid="stWidgetLabel"] p { font-size: .82rem !important; font-weight: 600; color: var(--muted) !important; letter-spacing: .01em; }
+[data-testid="stNumberInputContainer"], [data-baseweb="input"] { border-radius: 12px !important; }
+[data-testid="stNumberInputContainer"] input { font-size: 1.05rem !important; font-weight: 600; }
+button[data-testid="stBaseButton-primaryFormSubmit"], button[data-testid="stBaseButton-primaryFormSubmit"] * { background: var(--accent) !important; color: white !important; border-color: var(--accent) !important; }
+button[data-testid="stBaseButton-primary"], button[data-testid="stBaseButton-primaryFormSubmit"] { border-radius: 12px; font-weight: 700;
+      box-shadow: 0 6px 16px rgba(199,80,47,.25); padding: .6rem 1rem; }
+button[data-testid="stBaseButton-secondary"], [data-testid="stButtonGroup"] button { border-radius: 12px !important; }
+button[data-testid="stBaseButton-pills"] { border-radius: 99px !important; background: var(--card); color: var(--ink); border-color: var(--border); }
+button[data-testid="stBaseButton-pillsActive"] { border-radius: 99px !important; background: var(--chip); color: var(--accent); border-color: var(--accent); }
+[data-testid="stSlider"] [role="slider"] { background: var(--accent) !important; box-shadow: 0 0 0 4px rgba(199,80,47,.18); }
+.result { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 18px 20px; }
+.rtop { display:flex; align-items:center; gap: 18px; }
+.rnum { font-family:'Fraunces',serif; font-size: 28px; font-weight: 600; fill: var(--ink); }
+.rlab { font-size: 11px; fill: var(--muted); letter-spacing: .1em; text-transform: uppercase; }
+.chip { display:inline-block; color:white; font-weight:700; padding: 4px 12px; border-radius: 99px; font-size: .85rem; }
+.rmsg { font-family:'Fraunces',serif; font-size: 1.3rem; font-weight: 600; color: var(--ink); margin: 8px 0 4px 0; line-height: 1.25; }
+.zbar { position:relative; display:flex; height: 8px; border-radius: 99px; overflow: visible; margin: 18px 0 4px 0; gap: 3px; }
+.zbar div { border-radius: 99px; opacity: .85; }
+.zbar i { position:absolute; top:-5px; width: 18px; height: 18px; border-radius: 50%; background: var(--card); border: 3px solid var(--ink);
+      transform: translateX(-50%); }
+.zlab { display:flex; justify-content:space-between; font-size:.72rem; color: var(--muted); }
+.ew { margin-top: 14px; padding: 10px 12px; border-radius: 12px; background: var(--soft); color: var(--ink); font-size: .9rem; }
+.ew.on { background: rgba(217,154,43,.16); border: 1px solid #D99A2B; }
+.tags { display:flex; flex-wrap:wrap; gap: 8px; }
+.tag { display:inline-flex; align-items:center; gap:6px; padding: 7px 12px; border-radius: 99px; background: var(--chip); color: var(--ink); font-size: .86rem; }
+.tag b { color: var(--accent); margin-left: 4px; } .tag.ok { background: rgba(76,138,95,.14); } .tag svg { color: var(--accent); }
+.feedwrap { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 4px 14px; margin-bottom: 10px; }
+.feed { display:flex; align-items:center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--border); }
+.feed:last-child { border-bottom: 0; }
+.fdot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.fmain { flex: 1; color: var(--ink); font-size: .92rem; } .fmain .muted { font-size: .8rem; }
+.fval { font-family:'Fraunces',serif; font-size: 1.3rem; font-weight: 600; }
+.js-plotly-plot .plotly .modebar { display: none !important; }
+[data-testid="stPlotlyChart"] { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 8px 10px 4px 10px; }
 .alertbar { border: 1px solid var(--accent); background: rgba(210,85,58,.08); border-radius: 10px; padding: 10px 14px; color: var(--ink); margin: 8px 0; }
 </style>
 """, unsafe_allow_html=True)
@@ -295,9 +336,23 @@ with st.sidebar:
 
 DARK = st.session_state.dark
 INK = "#EEE7DA" if DARK else "#23201B"
-PLOT = dict(template="plotly_dark" if DARK else "plotly_white", paper_bgcolor="rgba(0,0,0,0)",
-            plot_bgcolor="#1E1B16" if DARK else "#FFFDF9",
-            font=dict(family="DM Sans, sans-serif", size=13, color=INK), margin=dict(l=10, r=10, t=36, b=10))
+_grid, _mut, _card = ("#2E2922", "#A39888", "#1E1B16") if DARK else ("#ECE4D7", "#7A7064", "#FFFDF9")
+_t = go.layout.Template(pio.templates["plotly_dark" if DARK else "plotly_white"])
+_t.layout.update(
+    paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+    font=dict(family="DM Sans, sans-serif", size=13, color=INK),
+    title=dict(font=dict(family="Fraunces, Georgia, serif", size=17, color=INK), x=0, xanchor="left", y=.97),
+    colorway=[RED, BLUE, GREEN, AMBER, PURPLE, GREY],
+    xaxis=dict(showgrid=False, zeroline=False, showline=True, linecolor=_grid, ticks="", tickfont=dict(color=_mut, size=12),
+               title=dict(font=dict(color=_mut, size=12))),
+    yaxis=dict(gridcolor=_grid, griddash="dot", zeroline=False, showline=False, ticks="", tickfont=dict(color=_mut, size=12),
+               title=dict(font=dict(color=_mut, size=12))),
+    legend=dict(orientation="h", x=0, y=1.12, bgcolor="rgba(0,0,0,0)", font=dict(color=_mut, size=12), itemsizing="constant"),
+    hoverlabel=dict(bgcolor=_card, bordercolor=_grid, font=dict(family="DM Sans, sans-serif", color=INK, size=13)),
+    barcornerradius=6, bargap=.28, bargroupgap=.08,
+)
+pio.templates["stresssense"] = _t
+PLOT = dict(template="stresssense", margin=dict(l=8, r=8, t=44, b=8))
 V = (dict(bg="#15130F", card="#1E1B16", border="#342F27", ink="#EEE7DA", ink2="#D6CDBE", muted="#A39888",
           soft="#26221C", chip="rgba(240,138,106,.14)", accent="#EE8662", hdr="rgba(21,19,15,.85)", side="#100E0B",
           swipe="#1E1B16", tblue="#1F2A33", tred="#3A221B", tgreen="#1D2B21", green="#7FB98F", mine="#3A2A22")
@@ -637,31 +692,43 @@ elif page.endswith("Check my stress now"):
     left, right = st.columns([1, 1.2], gap="large")
     with left:
         with st.container(border=True):
-            st.markdown("**Step 1 · Your normal (set once)**")
+            st.markdown('<div class="step"><span>1</span>Your normal <small>set once, change any time</small></div>',
+                        unsafe_allow_html=True)
             c = st.columns(2)
             c[0].number_input("Resting heart rate (bpm)", 35, 120, key="hr_rest",
                               help="Most watches show this daily, e.g. 'Resting HR'.")
             c[1].number_input("Usual HRV when relaxed (ms)", 5, 250, key="hrv_rest",
                               help="Use the same HRV type (SDNN or RMSSD) as you enter below.")
-        st.caption("Fill example values:")
-        b = st.columns(3)
-        for i, name in enumerate(presets):
-            if b[i].button(name, width="stretch", key=f"pre_{name}"):
-                for k, v in presets[name].items():
+        def _preset():
+            if ss.get("preset"):
+                for k, v in presets[ss.preset].items():
                     ss[k] = v
-                st.rerun()
+        st.pills("No watch handy? Try an example", list(presets), key="preset", on_change=_preset,
+                 format_func=lambda n: {"Calm": ":material/self_improvement: Calm",
+                                        "Getting tense": ":material/trending_up: Getting tense",
+                                        "Stressed": ":material/bolt: Stressed"}[n])
         with st.form("check"):
-            st.markdown("**Step 2 · Right now**")
+            st.markdown('<div class="step"><span>2</span>Right now <small>from your watch or health app</small></div>',
+                        unsafe_allow_html=True)
             c = st.columns(2)
             c[0].number_input("Heart rate now (bpm)", 35, 200, key="hr_now")
             c[1].number_input("Heart rate 3 min ago (bpm)", 35, 200, key="hr_3")
             st.number_input("HRV now (ms)", 5, 250, key="hrv_now")
-            use_t = st.checkbox("My watch shows skin temperature", value=True)
+            use_t = st.toggle("My watch shows skin temperature", value=True)
             c = st.columns(2)
             c[0].number_input("Skin temp now (°C)", 25.0, 40.0, step=0.1, format="%.1f", key="t_now")
             c[1].number_input("Skin temp 3 min ago (°C)", 25.0, 40.0, step=0.1, format="%.1f", key="t_3")
-            activity = st.radio("Last few minutes I was…", ["Sitting / still", "Walking", "Exercising"], horizontal=True)
-            feel = st.select_slider("How stressed do you feel? (optional, 1–10)", options=list(range(1, 11)), value=3)
+            activity = st.segmented_control("Last few minutes I was", ["Sitting / still", "Walking", "Exercising"],
+                                            default="Sitting / still", width="stretch",
+                                            format_func=lambda a: {"Sitting / still": ":material/chair: Sitting",
+                                                                   "Walking": ":material/directions_walk: Walking",
+                                                                   "Exercising": ":material/sprint: Exercising"}[a]) or "Sitting / still"
+            feel = st.segmented_control("How do you feel?", [2, 4, 6, 8, 10], default=4, width="stretch",
+                                        format_func=lambda v: {2: ":material/sentiment_very_satisfied:",
+                                                               4: ":material/sentiment_satisfied:",
+                                                               6: ":material/sentiment_neutral:",
+                                                               8: ":material/sentiment_dissatisfied:",
+                                                               10: ":material/sentiment_very_dissatisfied:"}[v]) or 4
             go_btn = st.form_submit_button("Check now", icon=":material/search:", type="primary", width="stretch")
 
     with right:
@@ -705,33 +772,37 @@ elif page.endswith("Check my stress now"):
         else:
             p, po, x = last["p"], last["po"], last["x"]
             lab, colr = status_of(p)
-            fig = go.Figure(go.Indicator(mode="gauge+number", value=round(p * 100), number={"suffix": "%"},
-                                         gauge={"axis": {"range": [0, 100], "tickvals": [0, 30, 50, 100]},
-                                                "bar": {"color": INK, "thickness": .25},
-                                                "steps": [{"range": [0, 30], "color": "#DCF5E7"},
-                                                          {"range": [30, 50], "color": "#FDEFD3"},
-                                                          {"range": [50, 100], "color": "#FFE4E4"}]}))
-            fig.update_layout(**PLOT, height=230, title="Stress level")
-            g1, g2 = st.columns([1.2, 1])
-            g1.plotly_chart(fig, width="stretch", theme=None)
-            g2.markdown(f'<div class="status" style="background:{colr}"><div class="l">You are</div>'
-                        f'<div class="v">{lab}</div></div>', unsafe_allow_html=True)
-            g2.write("")
             warn = po >= 2 * .064 and p < .5
-            g2.markdown(kpi(f"{po / .064:.1f}×", "your usual chance of a stress episode in the next 1–5 min",
-                            AMBER if warn else INK, "early warning" if warn else "no early warning"),
+            pct = round(p * 100); circ = 2 * np.pi * 54
+            msg = {"Calm": "You're close to your normal. Nice.", "Rising": "Something's building. Worth a pause.",
+                   "Stressed": "Your body is clearly under load right now."}[lab]
+            ring = (f'<svg width="148" height="148" viewBox="0 0 128 128"><circle cx="64" cy="64" r="54" fill="none" '
+                    f'stroke="var(--border)" stroke-width="10"/><circle cx="64" cy="64" r="54" fill="none" stroke="{colr}" '
+                    f'stroke-width="10" stroke-linecap="round" stroke-dasharray="{circ * p:.1f} {circ:.1f}" '
+                    f'transform="rotate(-90 64 64)"/><text x="64" y="62" text-anchor="middle" class="rnum">{pct}%</text>'
+                    f'<text x="64" y="82" text-anchor="middle" class="rlab">stress</text></svg>')
+            zone = (f'<div class="zbar"><div style="flex:30;background:{GREEN}"></div><div style="flex:20;background:{AMBER}">'
+                    f'</div><div style="flex:50;background:{RED}"></div><i style="left:{min(max(pct, 1), 99)}%"></i></div>'
+                    '<div class="zlab"><span>calm</span><span>rising</span><span>stressed</span></div>')
+            ew = (f'<div class="ew {"on" if warn else ""}">{svg("bell", 16)} <b>{po / .064:.1f}×</b> your usual chance of '
+                  f'a stress episode in the next few minutes{" · early warning" if warn else ""}</div>')
+            st.markdown(f'<div class="result"><div class="rtop">{ring}<div><div class="chip" style="background:{colr}">'
+                        f'{lab}</div><div class="rmsg">{msg}</div><div class="muted">checked at '
+                        f'{ss.history[-1]["time"][:5] if ss.history else ""}</div></div></div>{zone}{ew}</div>',
                         unsafe_allow_html=True)
             names = {"hr_delta": f"Heart rate {x['hr_delta']:+.0f} bpm vs your normal",
                      "hr_trend": f"Heart rate {x['hr_trend']:+.0f} bpm in the last 3 min",
                      "hrv_ratio": f"HRV {x['hrv_ratio'] * 100:.0f}% of your normal",
                      "temp_trend": f"Skin temperature {x['temp_trend']:+.1f} °C in 3 min"}
             up = {names[k]: v for k, v in last["contrib"].items() if v >= .02}
-            st.markdown("**Why this result**")
+            st.markdown('<div class="h" style="margin-top:14px">Why this result</div>', unsafe_allow_html=True)
             if up:
-                for k, v in sorted(up.items(), key=lambda kv: -kv[1]):
-                    st.markdown(f"- :material/trending_up: {k} (adds {v * 100:.0f} points)")
+                st.markdown('<div class="tags">' + "".join(
+                    f'<span class="tag">{svg("activity", 14)} {k}<b>+{v * 100:.0f}</b></span>'
+                    for k, v in sorted(up.items(), key=lambda kv: -kv[1])) + '</div>', unsafe_allow_html=True)
             else:
-                st.markdown("- :material/check_circle: Nothing stands out: your readings are close to your normal.")
+                st.markdown(f'<div class="tags"><span class="tag ok">{svg("shield", 14)} Nothing stands out. Your readings '
+                            'are close to your normal.</span></div>', unsafe_allow_html=True)
             if last["clipped"]:
                 st.caption("Some readings were outside the range seen in training and were capped.")
             if p >= .5:
@@ -746,14 +817,26 @@ elif page.endswith("Check my stress now"):
             hist = pd.DataFrame(ss.history)
             if hist.stress.notna().sum() > 1:
                 f = go.Figure()
-                f.add_trace(go.Scatter(x=hist.time, y=hist.stress, mode="lines+markers", name="Model stress %",
-                                       line=dict(color=INK, width=3)))
-                f.add_trace(go.Scatter(x=hist.time, y=hist.you_felt * 10, mode="markers", name="You felt (×10)",
-                                       marker=dict(color=PURPLE, size=10, symbol="diamond")))
-                f.update_layout(**PLOT, height=230, yaxis_range=[0, 105], legend=dict(orientation="h", y=1.15))
-                st.plotly_chart(f, width="stretch", theme=None)
-            st.dataframe(hist.rename(columns={"stress": "stress %", "early_warning": "warning ×", "you_felt": "you felt",
-                                              "hr": "HR"}), hide_index=True, width="stretch")
+                for y0, y1, cz in ((0, 30, GREEN), (30, 50, AMBER), (50, 105, RED)):
+                    f.add_hrect(y0=y0, y1=y1, fillcolor=cz, opacity=.07, line_width=0)
+                f.add_trace(go.Scatter(x=hist.time, y=hist.stress, mode="lines+markers", name="Measured",
+                                       line=dict(color=RED, width=3, shape="spline"), fill="tozeroy",
+                                       fillcolor="rgba(210,85,58,.10)", marker=dict(size=8, color=RED,
+                                       line=dict(color=_card, width=2)), hovertemplate="%{x} · %{y:.0f}%<extra></extra>"))
+                f.add_trace(go.Scatter(x=hist.time, y=hist.you_felt * 10, mode="markers", name="How you felt",
+                                       marker=dict(color=PURPLE, size=11, symbol="circle-open", line=dict(width=2.5)),
+                                       hovertemplate="felt %{y:.0f}%<extra></extra>"))
+                f.update_layout(**PLOT, height=240, yaxis=dict(range=[0, 105], ticksuffix="%"))
+                st.plotly_chart(f, width="stretch", theme=None, config={"displayModeBar": False})
+            feed = ""
+            for _, r in hist.iloc[::-1].iterrows():
+                active = pd.isna(r.stress)
+                l2, c2 = ("Not scored", GREY) if active else status_of(r.stress / 100)
+                feed += (f'<div class="feed"><span class="fdot" style="background:{c2}"></span><div class="fmain"><b>{l2}</b>'
+                         f'<span class="muted"> · {r.time[:5]} · HR {r.hr:.0f}</span><div class="muted">'
+                         f'{"you were moving, so this one was skipped" if active else f"you felt {r.you_felt:.0f}/10 · early warning {r.early_warning:.1f}×"}'
+                         f'</div></div><div class="fval" style="color:{c2}">{"—" if active else f"{r.stress:.0f}%"}</div></div>')
+            st.markdown(f'<div class="feedwrap">{feed}</div>', unsafe_allow_html=True)
             c = st.columns(2)
             c[0].download_button("Download my log", hist.to_csv(index=False), "stresssense_log.csv", width="stretch", icon=":material/download:")
             if c[1].button("Clear log", width="stretch"):
