@@ -56,3 +56,16 @@ Person-grouped 10-fold CV, AUROC per unseen person:
 Simply pooling the third dataset lowered accuracy on the others: its stress tasks (incl. a hyperventilation
 breathing task) and labels differ. The app uses the WESAD + PhysioNet ensemble and reports Stress-Predict as an
 external test.
+
+## Update: four datasets (CATSA)
+Added CATSA (Mendeley Data g7vbwsxzcy; Empatica E4, 50 people; Baseline vs Stroop / Logic / Sudoku, 3 min each)
+via `research/catsa_windows.py` and `research/multi_dataset_v3.py`. Stress-Predict stays external.
+
+| Model | WESAD | PhysioNet | Stress-Predict (external) | CATSA | Exercise FA | Relaxing FA |
+|---|---|---|---|---|---|---|
+| Ensemble, WESAD + PhysioNet (previous app model) | 0.905 | 0.728 | 0.624 | 0.587 | 2.8% | 6.1% |
+| Ensemble, + CATSA at full weight | 0.835 | 0.736 | 0.631 | 0.767 | 2.8% | 12.0% |
+| **Ensemble, + CATSA weighted 0.35 (app model)** | 0.860 | 0.746 | 0.637 | 0.737 | 2.8% | 11.0% |
+
+The weighted model has the best average over the four studies (0.745 vs 0.711), at the cost of WESAD accuracy and
+more false alarms while relaxing.

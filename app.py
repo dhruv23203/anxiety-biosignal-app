@@ -428,7 +428,7 @@ DEMO_DAY = [  # time, hr_now, hr_3min_ago, hrv_now, temp_now, temp_3min_ago, fel
     ("11:40", 78, 84, 51, 33.4, 33.2, 5, "Sitting / still", "after a 2-min reset"),
     ("13:15", 70, 70, 61, 33.7, 33.7, 2, "Sitting / still", "lunch with friends"),
     ("15:30", 78, 75, 52, 33.4, 33.5, 5, "Sitting / still", "lab deadline"),
-    ("16:05", 89, 83, 42, 33.1, 33.4, 7, "Sitting / still", "demo not working"),
+    ("16:05", 89, 83, 42, 33.1, 33.4, 7, "Sitting / still", "project viva"),
     ("17:30", 118, 112, 30, 33.9, 33.8, 3, "Exercising", "badminton"),
     ("19:45", 69, 69, 62, 33.6, 33.6, 2, "Sitting / still", "dinner"),
     ("22:30", 72, 70, 58, 33.5, 33.5, 4, "Sitting / still", "scrolling in bed"),
@@ -1396,6 +1396,26 @@ elif page.endswith("model card"):
                         legend=dict(orientation="h", y=1.18))
         st.plotly_chart(f, width="stretch", theme=None, config=NOZOOM)
         st.dataframe(md.set_index("model").round(3), width="stretch")
+    if os.path.exists("data/combined/catsa_detection.csv"):
+        cd = pd.read_csv("data/combined/catsa_detection.csv")
+        st.markdown('<div class="h">2c · A fourth dataset: CATSA</div>', unsafe_allow_html=True)
+        st.markdown("CATSA (Mendeley Data, 2025; same Empatica E4 watch, **50 people**, a short rest then Stroop, logic "
+                    "puzzles and Sudoku) brings the total to **134 people from 4 independent studies**. Stress-Predict "
+                    "stays out of training as a fully external test.")
+        cols = ["WESAD AUROC", "PhysioNet stress AUROC", "Stress-Predict AUROC", "CATSA AUROC"]
+        f = go.Figure()
+        for i, (_, r) in enumerate(cd.iterrows()):
+            f.add_trace(go.Bar(name=r.model.replace("Ensemble, ", ""), x=[c.replace(" AUROC", "").replace(" stress", "") for c in cols],
+                               y=[r[c] for c in cols], marker_color=[GREY, BLUE, RED][i % 3],
+                               text=[f"{r[c]:.2f}" for c in cols], textposition="outside"))
+        f.update_layout(**PLOT, barmode="group", height=380, yaxis=dict(range=[.5, 1.02], title="AUROC per unseen person"),
+                        legend=dict(orientation="h", y=1.2))
+        st.plotly_chart(f, width="stretch", theme=None, config=NOZOOM)
+        st.dataframe(cd.set_index("model").round(3), width="stretch")
+        st.markdown("""**What we chose and why:** the old model scored only 0.59 on CATSA people, so it was overfitting to
+the WESAD lab. Training with CATSA at reduced weight (0.35) lifts CATSA to 0.74 and nudges PhysioNet and the external
+Stress-Predict test up, while WESAD falls from 0.91 to 0.86 and false alarms while relaxing rise from 6% to 11%. Averaged
+over all four studies it is the best model (0.745 vs 0.711), so the app now uses it. Full weight was worse on WESAD (0.84).""")
     if on is not None:
         st.markdown('<div class="h">3 · Early warning (H2) on both datasets</div>', unsafe_allow_html=True)
         st.dataframe(on.T.round(3), width="stretch")
