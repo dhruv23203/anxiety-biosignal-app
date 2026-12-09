@@ -1,0 +1,7 @@
+method,WESAD,PhysioNet,Stress-Predict
+"smoothed, same test minutes (cal 3+3 excluded)",0.9215008539493362,0.6785698514008143,0.6351911091400634
++ personal calibration from 3 calm + 3 stressed labels,0.9062358066781406,0.602799537141968,0.6201371786964677
+"smoothed, same test minutes (cal 6+6 excluded)",0.9208611992753191,0.7143569584776,0.6414457096343381
++ personal calibration from 6 calm + 6 stressed labels,0.8937642919893498,0.6584228051472499,0.624827378124035
+"smoothed, same test minutes (cal 12+12 excluded)",0.9163780122764147,0.6990910331525491,0.6471793898175748
++ personal calibration from 12 calm + 12 stressed labels,0.8900503127050999,0.7226310028670192,0.6753221838140567

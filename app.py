@@ -8,6 +8,7 @@ import plotly.io as pio
 import streamlit as st
 
 from watch_infer import load_upload, run
+import cloud_sync
 
 st.set_page_config(page_title="StressSense · everyday stress early warning", page_icon=":material/watch:", layout="wide",
                    initial_sidebar_state="auto")
@@ -278,6 +279,49 @@ button[data-testid="stBaseButton-pillsActive"] { border-radius: 99px !important;
   .st-key-mnav [data-testid="stButtonGroup"] button { flex: 0 0 auto !important; white-space: nowrap; }
   .kpi { padding: 8px 2px 4px 2px; } .kpi .v { font-size: 1.6rem; }
 }
+.syncok { color: var(--green); font-size: .85rem; margin: 6px 0; }
+.ticket { background: var(--card); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; height: 100%; }
+.thead { display:flex; justify-content:space-between; align-items:flex-start; padding: 18px 20px 14px 20px; }
+.tk { font-size:.72rem; letter-spacing:.12em; text-transform:uppercase; color: var(--muted); font-weight:700; }
+.troute { display:flex; align-items:center; gap:10px; margin-top:6px; font-family:'Fraunces',serif; font-size:1.25rem; color: var(--ink); }
+.tarrow { display:inline-flex; align-items:center; gap:4px; color: var(--accent); }
+.tarrow i { display:inline-block; width:46px; border-top: 2px dashed var(--accent); }
+.tbadge { font-size:.72rem; font-weight:700; padding:4px 10px; border-radius:99px; background: var(--chip); color: var(--accent); white-space:nowrap; }
+.tperf { position:relative; border-top: 2px dashed var(--border); margin: 0 14px; }
+.tperf:before, .tperf:after { content:""; position:absolute; top:-11px; width:20px; height:20px; border-radius:50%; background: var(--bg); border:1px solid var(--border); }
+.tperf:before { left:-25px; } .tperf:after { right:-25px; }
+.jlist { padding: 16px 20px 4px 20px; }
+.jrow { display:flex; gap:14px; }
+.jrail { display:flex; flex-direction:column; align-items:center; }
+.jdot { width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex:none;
+        box-shadow: 0 0 0 4px var(--card), 0 0 0 5px var(--border); }
+.jline { flex:1; width:2px; background: var(--border); margin: 4px 0; min-height: 22px; }
+.jline.dash { background: none; border-left: 2px dashed var(--border); }
+.jbody { padding-bottom: 16px; flex:1; }
+.jt { display:flex; justify-content:space-between; gap:8px; font-weight:700; color: var(--ink); font-size:.95rem; }
+.jchip { font-size:.7rem; font-weight:600; color: var(--muted); border:1px solid var(--border); border-radius:99px; padding:2px 8px; white-space:nowrap; height:fit-content; }
+.js { color: var(--muted); font-size:.84rem; margin-top:2px; }
+.tfoot { background: var(--soft); padding: 10px 20px; font-size:.84rem; color: var(--ink2); }
+.track2 { display:grid; grid-template-columns: repeat(4, 1fr); gap: 0; background: var(--card); border:1px solid var(--border);
+        border-radius:18px; padding: 20px 18px 18px 18px; }
+.t2 { padding-right: 14px; }
+.t2top { display:flex; align-items:center; }
+.t2dot { width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex:none;
+        box-shadow: 0 0 0 4px var(--card), 0 0 0 5px var(--border); }
+.t2line { flex:1; height:3px; border-radius:99px; margin-left: 10px; }
+.t2:last-child .t2line { display:none; }
+.t2n { font-size:.7rem; letter-spacing:.12em; text-transform:uppercase; color: var(--muted); font-weight:700; margin-top:12px; }
+.t2t { font-family:'Fraunces',serif; font-size:1.05rem; font-weight:600; color: var(--ink); margin: 2px 0 4px 0; }
+.t2d { font-size:.84rem; color: var(--muted); line-height:1.45; min-height: 58px; }
+.t2chip { display:inline-block; margin-top:8px; font-size:.75rem; font-weight:700; border:1px solid; border-radius:99px; padding:3px 10px; }
+@media (max-width: 640px) {
+  .track2 { grid-template-columns: 1fr; padding: 16px; }
+  .t2 { display:grid; grid-template-columns: 34px 1fr; column-gap: 12px; padding: 0 0 14px 0; }
+  .t2top { grid-row: span 4; flex-direction: column; align-items:center; }
+  .t2line { width:3px; height:auto; min-height: 60px; margin: 6px 0 0 0; }
+  .t2n { margin-top: 0; } .t2d { min-height: 0; }
+  .troute { font-size: 1.02rem; flex-wrap: wrap; } .tarrow i { width: 24px; }
+}
 .alertbar { border: 1px solid var(--accent); background: rgba(210,85,58,.08); border-radius: 10px; padding: 10px 14px; color: var(--ink); margin: 8px 0; }
 </style>
 """, unsafe_allow_html=True)
@@ -426,6 +470,36 @@ with st.sidebar:
     if "dark" not in st.session_state:
         st.session_state.dark = True
     st.toggle("Dark mode", key="dark", help="Switch between light and dark appearance")
+    _ss = st.session_state
+    if _ss.get("_sync_key"):
+        st.markdown(f"<div class='syncok'>● Synced as <b>{_ss.get('_sync_name', '')}</b></div>", unsafe_allow_html=True)
+        if st.button("Sign out of sync", icon=":material/logout:", width="stretch"):
+            for k in ("_sync_key", "_sync_last", "_sync_name"):
+                _ss.pop(k, None)
+            st.rerun()
+    else:
+        with st.popover("Sync across devices", icon=":material/cloud_sync:", width="stretch"):
+            if not cloud_sync.enabled():
+                st.caption("Cloud sync isn't set up on this deployment yet. Add the Upstash Redis secrets to turn it on.")
+            else:
+                st.caption("Pick a name and a 4+ digit PIN. Use the same pair on your phone and laptop to see the "
+                           "same checks, moods and resets.")
+                with st.form("sync"):
+                    nm = st.text_input("Sync name", max_chars=40)
+                    pin = st.text_input("PIN", type="password", max_chars=12)
+                    if st.form_submit_button("Connect", type="primary", width="stretch"):
+                        if len(nm.strip()) < 3 or len(pin) < 4:
+                            st.error("Name needs 3+ characters and PIN 4+ digits.")
+                        else:
+                            try:
+                                found = cloud_sync.load(_ss, cloud_sync.key_for(nm, pin))
+                                _ss["_sync_name"] = nm.strip()
+                                st.toast("Welcome back. Your data is loaded." if found else
+                                         "New sync profile created. Changes now save automatically.",
+                                         icon=":material/cloud_done:")
+                                st.rerun()
+                            except Exception:
+                                st.error("Couldn't reach the sync server. Your data stays on this device for now.")
     st.caption("Needs only a wrist device. Chest-strap ECG was used once, during training, as ground truth. "
                "Research prototype, not a medical device.")
 
@@ -438,15 +512,16 @@ _t.layout.update(
     font=dict(family="DM Sans, sans-serif", size=13, color=INK),
     title=dict(font=dict(family="Fraunces, Georgia, serif", size=17, color=INK), x=0, xanchor="left", y=.97),
     colorway=[RED, BLUE, GREEN, AMBER, PURPLE, GREY],
-    xaxis=dict(showgrid=False, zeroline=False, showline=True, linecolor=_grid, ticks="", tickfont=dict(color=_mut, size=12),
+    xaxis=dict(fixedrange=True, showgrid=False, zeroline=False, showline=True, linecolor=_grid, ticks="", tickfont=dict(color=_mut, size=12),
                title=dict(font=dict(color=_mut, size=12))),
-    yaxis=dict(gridcolor=_grid, griddash="dot", zeroline=False, showline=False, ticks="", tickfont=dict(color=_mut, size=12),
+    yaxis=dict(fixedrange=True, gridcolor=_grid, griddash="dot", zeroline=False, showline=False, ticks="", tickfont=dict(color=_mut, size=12),
                title=dict(font=dict(color=_mut, size=12))),
     legend=dict(orientation="h", x=0, y=1.12, bgcolor="rgba(0,0,0,0)", font=dict(color=_mut, size=12), itemsizing="constant"),
     hoverlabel=dict(bgcolor=_card, bordercolor=_grid, font=dict(family="DM Sans, sans-serif", color=INK, size=13)),
-    barcornerradius=6, bargap=.28, bargroupgap=.08,
+    barcornerradius=6, bargap=.28, bargroupgap=.08, dragmode=False,
 )
 pio.templates["stresssense"] = _t
+NOZOOM = {"displayModeBar": False, "scrollZoom": False, "doubleClick": False, "staticPlot": False}
 PLOT = dict(template="stresssense", margin=dict(l=8, r=8, t=44, b=8))
 V = (dict(bg="#15130F", card="#1E1B16", border="#342F27", ink="#EEE7DA", ink2="#D6CDBE", muted="#A39888",
           soft="#26221C", chip="rgba(240,138,106,.14)", accent="#EE8662", hdr="rgba(21,19,15,.85)", side="#100E0B",
@@ -548,20 +623,32 @@ if page.endswith("Overview"):
 
     st.markdown('<div class="h">How the chest data helps without the user wearing one</div>', unsafe_allow_html=True)
     c1, c2 = st.columns(2, gap="large")
-    c1.markdown("""<div class="card"><h3>Training (once, in the lab)</h3><div class="flow">
-      <div class="box red">Wrist device<small>pulse · EDA · temp · motion</small></div><div class="arr">+</div>
-      <div class="box blue">Chest ECG<small>true heartbeat</small></div><div class="arr">→</div>
-      <div class="box">Learn when the wrist is wrong<small>reliability model</small></div></div>
-      <p style="margin-top:10px">WESAD recorded both sensors on the same 15 people at the same moments. The chest ECG
-      acts as a teacher: it shows which wrist minutes are trustworthy and which are motion garbage.</p></div>""",
-                unsafe_allow_html=True)
-    c2.markdown("""<div class="card"><h3>Everyday use (watch only)</h3><div class="flow">
-      <div class="box red">Your watch data</div><div class="arr">→</div>
-      <div class="box">Clean + rate reliability<small>drop bad minutes</small></div><div class="arr">→</div>
-      <div class="box">Compare with your calm self</div><div class="arr">→</div>
-      <div class="box green">Stress level + early warning</div></div>
-      <p style="margin-top:10px">Minutes where you are walking or the signal is unreliable are not scored, so
-      exercise or a loose strap does not create false alarms.</p></div>""", unsafe_allow_html=True)
+    def journey(kick, frm, to, badge, steps, foot):
+        rows = ""
+        for i, (ic, t, sub, chip, colr, dashed) in enumerate(steps):
+            last = i == len(steps) - 1
+            line = "" if last else ('<i class="jline dash"></i>' if dashed else '<i class="jline"></i>')
+            rows += (f'<div class="jrow"><div class="jrail"><span class="jdot" style="background:{colr}">'
+                     f'{svg(ic, 15, "white", 2.2)}</span>{line}</div>'
+                     f'<div class="jbody"><div class="jt">{t}<span class="jchip">{chip}</span></div>'
+                     f'<div class="js">{sub}</div></div></div>')
+        return (f'<div class="ticket"><div class="thead"><div><div class="tk">{kick}</div>'
+                f'<div class="troute"><b>{frm}</b><span class="tarrow">{svg("walk", 14)}<i></i></span><b>{to}</b></div></div>'
+                f'<span class="tbadge">{badge}</span></div><div class="tperf"></div><div class="jlist">{rows}</div>'
+                f'<div class="tfoot">{foot}</div></div>')
+
+    c1.markdown(journey("Training · happens once, in the lab", "Lab", "Reliability model", "15 people",
+        [("watch", "Wrist band records", "pulse 64 Hz · sweat · skin temp · motion", "E4 watch", RED, False),
+         ("heart", "Chest ECG records the same minutes", "700 Hz, the true heartbeat, lab only", "teacher", BLUE, True),
+         ("filter", "Compare minute by minute", "wrist HR vs chest HR, within 5 bpm = trustworthy", "60 s windows", PURPLE, False),
+         ("cpu", "Learn when the wrist is wrong", "a model that spots motion junk from the wrist alone", "done once", GREEN, False)],
+        "The chest strap teaches; it is never needed again."), unsafe_allow_html=True)
+    c2.markdown(journey("Everyday use · runs every 10 s", "Your watch", "Stress score", "live",
+        [("watch", "Your watch data arrives", "pulse, sweat, temperature, motion", "0 s", RED, False),
+         ("shield", "Clean it and rate reliability", "bad minutes are dropped, walking is not scored", "~1 s", AMBER, False),
+         ("smile", "Compare with your calm self", "your own normal, not other people's", "personal", PURPLE, False),
+         ("bell", "Stress level + early warning", "calm · rising · stressed, plus a heads-up 1–5 min ahead", "delivered", GREEN, False)],
+        "Exercise or a loose strap does not trigger false alarms."), unsafe_allow_html=True)
 
     st.markdown('<div class="h">What it gives you</div>', unsafe_allow_html=True)
     c = st.columns(3)
@@ -936,7 +1023,7 @@ elif page.endswith("Check my stress now"):
                                        marker=dict(color=PURPLE, size=11, symbol="circle-open", line=dict(width=2.5)),
                                        hovertemplate="felt %{y:.0f}%<extra></extra>"))
                 f.update_layout(**PLOT, height=240, yaxis=dict(range=[0, 105], ticksuffix="%"))
-                st.plotly_chart(f, width="stretch", theme=None, config={"displayModeBar": False})
+                st.plotly_chart(f, width="stretch", theme=None, config=NOZOOM)
             feed = ""
             for _, r in hist.iloc[::-1].iterrows():
                 active = pd.isna(r.stress)
@@ -1021,7 +1108,7 @@ elif page.endswith("timeline"):
                                      font=dict(size=11, color=INK), arrowcolor=GREY)
             f.update_layout(**PLOT, height=400, yaxis=dict(range=[0, 108], ticksuffix="%", title="Stress level"),
                             xaxis=dict(tickformat="%H:%M"))
-            st.plotly_chart(f, width="stretch", theme=None, config={"displayModeBar": False})
+            st.plotly_chart(f, width="stretch", theme=None, config=NOZOOM)
             st.caption("Each dot is one check, scored by the model. Purple rings are how you said you felt. "
                        "Grey crosses were skipped because you were moving.")
     elif src == "Real session (held-out person)":
@@ -1108,7 +1195,7 @@ elif page.endswith("timeline"):
                                  hovertemplate="early warning at min %{x:.1f}<extra></extra>"))
         fig.update_layout(**PLOT, height=360, yaxis=dict(range=[0, 1.1], title="Stress level"), xaxis_title="Minutes",
                           legend=dict(orientation="h", y=1.12))
-        st.plotly_chart(fig, width="stretch", theme=None)
+        st.plotly_chart(fig, width="stretch", theme=None, config=NOZOOM)
         st.caption("Grey bands = physical activity (not scored). Amber triangles = early warning: not stressed yet, "
                    "but heart rate, sweat and temperature are trending the way they do before stress.")
 
@@ -1122,7 +1209,7 @@ elif page.endswith("timeline"):
         f.add_trace(go.Scatter(x=df.minute, y=hr_clean, name="Wrist, cleaned", line=dict(color=RED, width=2.5),
                                connectgaps=False))
         f.update_layout(**PLOT, height=300, title="Heart rate (bpm)", legend=dict(orientation="h", y=-0.25))
-        c1.plotly_chart(f, width="stretch", theme=None)
+        c1.plotly_chart(f, width="stretch", theme=None, config=NOZOOM)
         f = go.Figure()
         if "eda_tonic" in df and df.eda_tonic.notna().any():
             f.add_trace(go.Scatter(x=df.minute, y=df.eda_tonic, name="Skin conductance (µS)", line=dict(color=PURPLE, width=2.5)))
@@ -1131,7 +1218,7 @@ elif page.endswith("timeline"):
             f.add_trace(go.Scatter(x=df.minute, y=df.motion, name="Motion (g)", line=dict(color=GREY)))
             f.update_layout(title="Wrist motion (g)")
         f.update_layout(**PLOT, height=300, showlegend=False)
-        c2.plotly_chart(f, width="stretch", theme=None)
+        c2.plotly_chart(f, width="stretch", theme=None, config=NOZOOM)
         st.download_button("Download minute-by-minute results", df.to_csv(index=False), "stresssense_timeline.csv", icon=":material/download:")
 
 # ======================================================================= NOISE
@@ -1155,18 +1242,25 @@ elif page.endswith("noisy wrist data"):
                              text=x.MAE_bpm.round(1), textposition="outside"))
     fig.update_layout(**PLOT, barmode="group", height=360, yaxis_title="Mean error vs chest ECG (bpm)",
                       legend=dict(orientation="h", y=1.1))
-    st.plotly_chart(fig, width="stretch", theme=None)
+    st.plotly_chart(fig, width="stretch", theme=None, config=NOZOOM)
     st.markdown('<div class="h">What each step does</div>', unsafe_allow_html=True)
-    c = st.columns(3)
-    c[0].markdown(card("1", "Robust beat cleaning", "Movement makes the optical sensor miss beats or invent extra ones. "
-                       "We keep only beat intervals within 20% of the minute's median, removing those jumps."),
-                  unsafe_allow_html=True)
-    c[1].markdown(card("2", "Chest-trained reliability gate", "A model learned from the chest ECG when the wrist "
-                       f"reading is within 5 bpm of the truth (AUROC {summ['reliability_model_auroc_loso']:.2f} on new "
-                       "people). Unreliable minutes are not allowed to move the stress score."), unsafe_allow_html=True)
-    c[2].markdown(card("3", "Activity filter + personal baseline", "Minutes with strong arm movement are skipped, "
-                       "and every signal is compared with the person's own calm level, so a naturally high heart "
-                       "rate is not mistaken for stress."), unsafe_allow_html=True)
+    e0 = nf.loc[("Naive wrist (mid-term method)", "Stress"), "MAE_bpm"]
+    e1 = nf.loc[("Robust beats", "Stress"), "MAE_bpm"]
+    e2 = nf.loc[("Robust beats + reliability gate", "Stress"), "MAE_bpm"]
+    steps = [("activity", "Raw wrist pulse", "Movement makes the optical sensor miss beats or invent extra ones.",
+              f"{e0:.1f} bpm off", RED),
+             ("filter", "Robust beat cleaning", "Only beat intervals within 20% of the minute's median are kept.",
+              f"{e1:.1f} bpm off", AMBER),
+             ("shield", "Chest-trained reliability gate", "Minutes the chest ECG taught us to distrust can't move the "
+              f"score (AUROC {summ['reliability_model_auroc_loso']:.2f} on new people).", f"{e2:.1f} bpm off", BLUE),
+             ("smile", "Activity filter + your baseline", "Arm movement is skipped and every signal is compared with "
+              "your own calm level.", "ready to score", GREEN)]
+    st.markdown('<div class="track2">' + "".join(
+        f'<div class="t2"><div class="t2top"><span class="t2dot" style="background:{c_}">{svg(ic, 16, "white", 2.2)}</span>'
+        f'<i class="t2line" style="background:linear-gradient(90deg,{c_},var(--border))"></i></div>'
+        f'<div class="t2n">Step {i + 1}</div><div class="t2t">{t}</div><div class="t2d">{d}</div>'
+        f'<span class="t2chip" style="color:{c_};border-color:{c_}">{chip}</span></div>'
+        for i, (ic, t, d, chip, c_) in enumerate(steps)) + '</div>', unsafe_allow_html=True)
     st.markdown('<div class="h">See it on one person</div>', unsafe_allow_html=True)
     sid = st.selectbox("Person", sorted(replays.subject.unique(), key=lambda s: int(s[1:])), index=8)
     q = replays[(replays.subject == sid) & replays.chest_hr.notna()].copy()
@@ -1178,7 +1272,7 @@ elif page.endswith("noisy wrist data"):
     f.add_trace(go.Scatter(x=qq.minute, y=qq.hr, mode="markers", name="Wrist, cleaned + gated", marker=dict(color=RED, size=5)))
     f.update_layout(**PLOT, height=360, xaxis_title="Minutes into session", yaxis_title="Heart rate (bpm)",
                     legend=dict(orientation="h", y=1.12))
-    st.plotly_chart(f, width="stretch", theme=None)
+    st.plotly_chart(f, width="stretch", theme=None, config=NOZOOM)
 
 # ======================================================================= HYPOTHESES
 elif page.endswith("H2"):
@@ -1217,7 +1311,7 @@ elif page.endswith("H2"):
                              hovertemplate="%{text}: %{x:.3f}<extra></extra>"))
     fig.update_layout(**PLOT, height=420, xaxis=dict(title="AUROC per unseen person", range=[.25, 1.02]),
                       yaxis=dict(autorange="reversed"))
-    c1.plotly_chart(fig, width="stretch", theme=None)
+    c1.plotly_chart(fig, width="stretch", theme=None, config=NOZOOM)
     c2.dataframe(h1[["config", "AUROC", "PR_AUC", "worst_person", "false_alarm_other_calm"]].round(3).rename(
         columns={"config": "Setup", "PR_AUC": "PR-AUC", "worst_person": "Worst person",
                  "false_alarm_other_calm": "False alarms when relaxed"}), hide_index=True, width="stretch")
@@ -1238,7 +1332,7 @@ elif page.endswith("H2"):
                              text=h2[col].round(2), textposition="outside"))
     fig.update_layout(**PLOT, barmode="group", height=360, xaxis_range=[0, 1.1], yaxis=dict(autorange="reversed"),
                       legend=dict(orientation="h", y=1.12))
-    c1.plotly_chart(fig, width="stretch", theme=None)
+    c1.plotly_chart(fig, width="stretch", theme=None, config=NOZOOM)
     c2.dataframe(h2.round(3).rename(columns={"model": "Model", "PR_AUC": "PR-AUC", "Brier": "Brier score"}),
                  hide_index=True, width="stretch")
     c2.markdown(f"""
@@ -1250,7 +1344,7 @@ elif page.endswith("H2"):
                          text=lead.lead_time_min.round(1), textposition="outside"))
     f.update_layout(**PLOT, height=280, title="Warning lead time before stress onset, per person (minutes)",
                     yaxis_title="minutes")
-    st.plotly_chart(f, width="stretch", theme=None)
+    st.plotly_chart(f, width="stretch", theme=None, config=NOZOOM)
     st.caption("Caveat: in WESAD the minutes before the stress test include instructions and preparation, so part "
                "of the early signal is anticipation. With only 15 onsets these results are promising but preliminary.")
 
@@ -1283,7 +1377,7 @@ elif page.endswith("model card"):
         v = show[show.model == m]
         fig.add_trace(go.Bar(x=v.metric, y=v.value, name=m, marker_color=c, text=v.value.round(2), textposition="outside"))
     fig.update_layout(**PLOT, barmode="group", height=360, yaxis_range=[0, 1.1], legend=dict(orientation="h", y=1.12))
-    st.plotly_chart(fig, width="stretch", theme=None)
+    st.plotly_chart(fig, width="stretch", theme=None, config=NOZOOM)
     st.caption("Leave-one-person-out over 50 people (15 WESAD + 35 PhysioNet). Accuracy on WESAD drops a little, "
                "but the model generalises better to new people and almost stops confusing exercise with stress.")
     if os.path.exists("data/combined/multi_detection.csv"):
@@ -1300,7 +1394,7 @@ elif page.endswith("model card"):
                                marker_color=pal[i % len(pal)], text=[f"{r[c]:.2f}" for c in cols], textposition="outside"))
         f.update_layout(**PLOT, barmode="group", height=380, yaxis=dict(range=[.5, 1.02], title="AUROC per unseen person"),
                         legend=dict(orientation="h", y=1.18))
-        st.plotly_chart(f, width="stretch", theme=None, config={"displayModeBar": False})
+        st.plotly_chart(f, width="stretch", theme=None, config=NOZOOM)
         st.dataframe(md.set_index("model").round(3), width="stretch")
     if on is not None:
         st.markdown('<div class="h">3 · Early warning (H2) on both datasets</div>', unsafe_allow_html=True)
@@ -1310,6 +1404,14 @@ reaches AUROC 0.70 on WESAD (below persistence, 0.80) and 0.63 on PhysioNet (abo
 the rests between tasks are only a few minutes long, so "stress within 5 minutes" is true most of the time and the task
 is ill-posed. The app therefore keeps the WESAD-validated onset model (AUROC 0.88) and labels early warnings as
 experimental.""")
+    if os.path.exists("data/boost/smoothing.csv"):
+        st.markdown('<div class="h">3b · Ideas we tested that did not make the cut</div>', unsafe_allow_html=True)
+        bs = pd.read_csv("data/boost/smoothing.csv"); bp = pd.read_csv("data/boost/personal_wrist.csv")
+        st.dataframe(pd.concat([bs, bp]).set_index("method").round(3), width="stretch")
+        st.caption("AUROC per unseen person. Averaging the last 30 s to 3 min helps WESAD (long stress blocks) but "
+                   "hurts PhysioNet, whose tasks last only a few minutes. Re-calibrating on a few labelled minutes per "
+                   "person helped only with 12 + 12 labels and only on two datasets. Neither is a reliable gain, so "
+                   "the app keeps the single-window ensemble.")
     st.markdown('<div class="h">4 · Calibration and operating point (WESAD, final wrist model)</div>',
                 unsafe_allow_html=True)
     cal = pd.read_csv("data/watch/calibration.csv")
@@ -1321,7 +1423,7 @@ experimental.""")
                            name="model"))
     f.update_layout(**PLOT, height=330, xaxis_title="Predicted stress probability", yaxis_title="Observed share stressed",
                     title=f"Calibration (Brier {op['brier']:.3f})")
-    c1.plotly_chart(f, width="stretch", theme=None)
+    c1.plotly_chart(f, width="stretch", theme=None, config=NOZOOM)
     rows = [{"threshold": k, "sensitivity": v["sensitivity"], "specificity": v["specificity"]}
             for k, v in op.items() if isinstance(v, dict)]
     c2.dataframe(pd.DataFrame(rows).round(3), hide_index=True, width="stretch")
@@ -1331,12 +1433,12 @@ experimental.""")
     imp = pd.read_csv("data/watch/importance.csv", index_col=0).iloc[:, 0].sort_values()
     f = go.Figure(go.Bar(x=imp.values, y=imp.index, orientation="h", marker_color=PURPLE))
     f.update_layout(**PLOT, height=330, title="Permutation importance (AUROC drop)")
-    c1.plotly_chart(f, width="stretch", theme=None)
+    c1.plotly_chart(f, width="stretch", theme=None, config=NOZOOM)
     ab = pd.read_csv("data/watch/ablation.csv")
     f = go.Figure(go.Bar(x=ab.AUROC, y=ab.removed, orientation="h", marker_color=BLUE, text=ab.AUROC.round(3),
                          textposition="outside"))
     f.update_layout(**PLOT, height=330, xaxis_range=[.85, 1], title="Ablation: AUROC after removing a signal group")
-    c2.plotly_chart(f, width="stretch", theme=None)
+    c2.plotly_chart(f, width="stretch", theme=None, config=NOZOOM)
     st.markdown('<div class="h">6 · Manual-entry model ("Check my stress now")</div>', unsafe_allow_html=True)
     if os.path.exists("data/combined/manual_multi.csv"):
         mm6 = pd.read_csv("data/combined/manual_multi.csv").set_index("model")
@@ -1389,3 +1491,9 @@ else:
                 unsafe_allow_html=True)
     st.markdown("**References** · Schmidt et al., *Introducing WESAD*, ICMI 2018 · Makowski et al., *NeuroKit2*, "
                 "2021 · Kirschbaum et al., *The Trier Social Stress Test*, 1993.")
+
+# ---- cross-device sync: write only when something changed
+try:
+    cloud_sync.save_if_changed(st.session_state)
+except Exception:
+    st.toast("Sync is offline. Your latest change is kept on this device.", icon=":material/cloud_off:")
