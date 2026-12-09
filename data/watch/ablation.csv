@@ -1,0 +1,6 @@
+removed,AUROC
+nothing (final model),0.9630890337670025
+Heart rate & HRV,0.9490690894871167
+Skin conductance,0.9184711641927087
+Skin temperature,0.9549889008182568
+Motion,0.9599295772183116

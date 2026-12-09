@@ -1,0 +1,15 @@
+{
+  "stress_people": 33,
+  "detection_auroc_mean": 0.7215897130422367,
+  "detection_auroc_sd": 0.20685062180053732,
+  "detection_auroc_pooled": 0.690915340065803,
+  "detection_pr_auc_pooled": 0.28209185363053946,
+  "self_report_spearman_median": 0.35355339059327373,
+  "self_report_spearman_mean": 0.3989498199810418,
+  "self_report_pooled_spearman": 0.18673290519555738,
+  "onset_auroc_mean": 0.3598116979351928,
+  "onset_people": 33,
+  "exercise_sessions": 59,
+  "exercise_false_alarm_no_gate": 0.5088396933094476,
+  "exercise_false_alarm_with_gate": 0.3997294374568523
+}

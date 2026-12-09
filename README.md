@@ -12,6 +12,10 @@ The chest ECG in WESAD is used once, during training, as ground truth to fix the
 | H1 cleaned + normalised RF vs mid-term LogReg | better for 10/15 people, Wilcoxon p = 0.028 |
 | H2 onset 1–5 min ahead AUROC (persistence / chance) | 0.88 (0.82 / 0.50), Brier 0.053 |
 | Early warnings | 11 of 15 onsets, median lead 3.4 min |
+| External test, 33 new people (PhysioNet), WESAD-only model | AUROC 0.72; 40% false alarms during exercise |
+| Final model trained on both datasets (50 people, leave-person-out) | PhysioNet AUROC 0.72, WESAD 0.90, exercise false alarms 3% |
+| Manual-entry model (typed HR, HRV, temp) | detection AUROC 0.97, early-warning AUROC 0.81 |
+| H2 across datasets | does not transfer well (0.70 WESAD / 0.63 PhysioNet): reported as a limitation |
 
 ## App pages
 Overview · My stress timeline (real held-out sessions, upload, or sample file) · Fixing noisy wrist data ·
@@ -30,5 +34,9 @@ python research/extract_wesad.py <dir with WESAD/S*/S*.pkl> blocks/        # bas
 python research/extract_wrist_full.py WESAD.zip wrist_full/                  # full wrist sessions
 python research/watch_study.py wrist_full/ blocks/ out/                      # noise fix, H1, H2
 python train_watch_models.py out/ && cp out/h*.csv out/summary.json data/watch/
+python research/manual_model.py out/ .
+python research/model_card.py out/ data/watch
+python research/external_validation.py <physionet_root> .
+python research/combined_training.py out/ <physionet_root> .
 ```
 `data/` holds derived per-minute features and result tables only. Research prototype, not a medical device.

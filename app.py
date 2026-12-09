@@ -1,3 +1,4 @@
+import os
 import joblib
 import numpy as np
 import pandas as pd
@@ -58,6 +59,11 @@ def models():
     return joblib.load("model/watch_models.joblib")
 
 
+@st.cache_resource
+def manual_models():
+    return joblib.load("model/manual_models.joblib")
+
+
 @st.cache_data
 def tables():
     r = lambda f: pd.read_csv(f"data/watch/{f}")
@@ -92,8 +98,8 @@ nf = noisefix.set_index(["method", "condition"])
 with st.sidebar:
     st.markdown("## ⌚ StressSense")
     st.caption("Everyday stress early-warning from a smartwatch · Group 26 · IIIT Delhi")
-    page = st.radio("Go to", ["🏠  Overview", "⌚  My stress timeline", "🧹  Fixing noisy wrist data",
-                              "🧪  Hypotheses H1 & H2", "📄  Methods"], label_visibility="collapsed")
+    page = st.radio("Go to", ["🏠  Overview", "✍️  Check my stress now", "⌚  My stress timeline", "🧹  Fixing noisy wrist data",
+                              "🧪  Hypotheses H1 & H2", "🧾  Validation & model card", "📄  Methods"], label_visibility="collapsed")
     st.markdown("---")
     st.caption("Needs only a wrist device. Chest-strap ECG was used once, during training, as ground truth. "
                "Research prototype, not a medical device.")
@@ -146,6 +152,106 @@ if page.endswith("Overview"):
     st.write("")
     st.markdown('<div class="note">👉 Open <b>My stress timeline</b> and pick a real held-out session, or upload '
                 'your own watch export.</div>', unsafe_allow_html=True)
+
+# ======================================================================= MANUAL ENTRY
+elif page.endswith("Check my stress now"):
+    mm = manual_models()
+    val = mm["validation"]
+    st.markdown('<div class="title">✍️ Check my stress now</div>', unsafe_allow_html=True)
+    st.markdown('<div class="sub">No upload needed. Type in a few numbers from your watch or phone health app. '
+                f'This model was validated on people it never saw: detection AUROC {val["detect"]["AUROC"]:.2f}, '
+                f'early-warning AUROC {val["onset"]["AUROC"]:.2f}.</div>', unsafe_allow_html=True)
+    presets = {"Calm": dict(hr_rest=68, hr_now=69, hr_3=68, hrv_rest=60, hrv_now=62, t_now=33.4, t_3=33.4),
+               "Getting tense": dict(hr_rest=68, hr_now=76, hr_3=76, hrv_rest=60, hrv_now=58, t_now=33.4, t_3=33.4),
+               "Stressed": dict(hr_rest=68, hr_now=95, hr_3=90, hrv_rest=60, hrv_now=38, t_now=33.1, t_3=33.3)}
+    for k, v in presets["Calm"].items():
+        st.session_state.setdefault(k, v)
+    st.write("Try an example:")
+    b = st.columns(6)
+    for i, name in enumerate(presets):
+        if b[i].button(name, width="stretch"):
+            for k, v in presets[name].items():
+                st.session_state[k] = v
+            st.rerun()
+    left, right = st.columns([1, 1.15], gap="large")
+    with left:
+        with st.container(border=True):
+            st.markdown("**❤️ Heart rate (bpm)**")
+            c = st.columns(3)
+            hr_rest = c[0].number_input("Your usual resting", 35, 120, key="hr_rest",
+                                        help="Your normal resting heart rate (most watches show this daily).")
+            hr_now = c[1].number_input("Right now", 35, 200, key="hr_now")
+            hr_3 = c[2].number_input("3 minutes ago", 35, 200, key="hr_3")
+            st.markdown("**〰️ Heart-rate variability, HRV (ms)**")
+            c = st.columns(2)
+            hrv_rest = c[0].number_input("Your usual HRV", 5, 250, key="hrv_rest",
+                                         help="Typical HRV when relaxed. Use the same kind of HRV (SDNN or RMSSD) for both boxes.")
+            hrv_now = c[1].number_input("HRV right now", 5, 250, key="hrv_now")
+            st.markdown("**🌡️ Skin temperature (°C, optional)**")
+            use_t = st.toggle("My watch shows skin temperature", value=True)
+            c = st.columns(2)
+            t_now = c[0].number_input("Now", 25.0, 40.0, step=0.1, format="%.1f", key="t_now", disabled=not use_t)
+            t_3 = c[1].number_input("3 minutes ago", 25.0, 40.0, step=0.1, format="%.1f", key="t_3", disabled=not use_t)
+            activity = st.radio("**🏃 What were you doing in the last few minutes?**",
+                                ["Sitting or standing still", "Walking", "Exercising"], horizontal=True)
+    with right:
+        if activity != "Sitting or standing still":
+            st.markdown(f'<div class="status" style="background:{GREY}"><div class="l">Result</div>'
+                        '<div class="v">Not scored during activity</div></div>', unsafe_allow_html=True)
+            st.write("")
+            st.info("Movement raises heart rate for reasons that have nothing to do with stress, and it makes wrist "
+                    "readings unreliable. Sit still for 3 to 5 minutes, then check again.")
+        else:
+            F = mm["features"]
+            x = {"hr_delta": hr_now - hr_rest, "hr_trend": hr_now - hr_3, "hrv_ratio": hrv_now / max(hrv_rest, 1),
+                 "temp_trend": (t_now - t_3) if use_t else 0.0}
+            X = pd.DataFrame([x])[F]
+            p = float(mm["models"]["detect"].predict_proba(X)[0, 1])
+            po = float(mm["models"]["onset"].predict_proba(X)[0, 1])
+            lab, colr = status_of(p)
+            fig = go.Figure(go.Indicator(mode="gauge+number", value=round(p * 100), number={"suffix": "%"},
+                                         title={"text": "Stress level"},
+                                         gauge={"axis": {"range": [0, 100]}, "bar": {"color": INK, "thickness": .25},
+                                                "steps": [{"range": [0, 30], "color": "#DCF5E7"},
+                                                          {"range": [30, 50], "color": "#FDEFD3"},
+                                                          {"range": [50, 100], "color": "#FFE4E4"}]}))
+            fig.update_layout(**PLOT, height=250)
+            g1, g2 = st.columns([1.3, 1])
+            g1.plotly_chart(fig, width="stretch")
+            g2.markdown(f'<div class="status" style="background:{colr}"><div class="l">You are</div>'
+                        f'<div class="v">{lab}</div></div>', unsafe_allow_html=True)
+            g2.write("")
+            base = 0.064  # share of calm minutes that precede a stress onset in the training data
+            warn = po >= 2 * base and p < .5
+            g2.markdown(kpi(f"{po / base:.1f}×", "your usual chance of a stress episode in the next 1–5 min",
+                            AMBER if warn else INK, "⚠️ early warning" if warn else f"model probability {po*100:.0f}%"),
+                        unsafe_allow_html=True)
+            # what drives it: change in score when each input is set to its calm value
+            calm = {"hr_delta": 0.0, "hr_trend": 0.0, "hrv_ratio": 1.0, "temp_trend": 0.0}
+            names = {"hr_delta": f"Heart rate {x['hr_delta']:+.0f} bpm vs your rest",
+                     "hr_trend": f"Heart rate {x['hr_trend']:+.0f} bpm in 3 min",
+                     "hrv_ratio": f"HRV at {x['hrv_ratio'] * 100:.0f}% of your usual",
+                     "temp_trend": f"Skin temp {x['temp_trend']:+.1f} °C in 3 min"}
+            contrib = {}
+            for f in F:
+                X2 = X.copy(); X2[f] = calm[f]
+                contrib[names[f]] = p - float(mm["models"]["detect"].predict_proba(X2)[0, 1])
+            cs = pd.Series(contrib).sort_values()
+            f2 = go.Figure(go.Bar(x=cs.values * 100, y=cs.index, orientation="h",
+                                  marker_color=[RED if v > 0 else GREEN for v in cs.values]))
+            f2.update_layout(**PLOT, height=220, title="What is driving your score (percentage points)")
+            st.plotly_chart(f2, width="stretch")
+            out = [k for k, v in mm["ranges"].items() if not (v[0] <= x[k] <= v[1])]
+            if out:
+                st.warning("Some values are outside what the model saw in training, so treat this result with caution.")
+            if p >= .5:
+                st.markdown('<div class="note">Try 2 minutes of slow breathing (inhale 4 s, exhale 6 s), then check '
+                            'again. If you feel this way often, talk to a counsellor or doctor.</div>',
+                            unsafe_allow_html=True)
+            elif warn:
+                st.markdown('<div class="note">Your body is trending toward stress. A short pause or a few slow '
+                            'breaths now can head it off.</div>', unsafe_allow_html=True)
+    st.caption("Screening aid for research, not a diagnosis. Stress and anxiety need a professional assessment.")
 
 # ======================================================================= TIMELINE
 elif page.endswith("timeline"):
@@ -367,6 +473,87 @@ elif page.endswith("H2"):
     st.plotly_chart(f, width="stretch")
     st.caption("Caveat: in WESAD the minutes before the stress test include instructions and preparation, so part "
                "of the early signal is anticipation. With only 15 onsets these results are promising but preliminary.")
+
+# ======================================================================= MODEL CARD
+elif page.endswith("model card"):
+    st.markdown('<div class="title">🧾 Validation & model card</div>', unsafe_allow_html=True)
+    st.markdown('<div class="sub">Does it work on new people, new devices sessions and everyday situations? '
+                'Everything below is tested on people the model never saw.</div>', unsafe_allow_html=True)
+    ext = pd.read_json("data/external/summary.json", typ="series")
+    comb = pd.read_csv("data/combined/detection.csv")
+    on = pd.read_json("data/combined/onset.json") if os.path.exists("data/combined/onset.json") else None
+    st.markdown('<div class="h">1 · External test on a second dataset</div>', unsafe_allow_html=True)
+    st.markdown(f"PhysioNet *Wearable Device Dataset* (same wristband type, different lab, different stress tasks): "
+                f"**{int(ext.stress_people)} stress sessions** and **{int(ext.exercise_sessions)} cycling / sprint "
+                "sessions**. The WESAD-trained model was applied with no retraining.")
+    k = st.columns(4)
+    k[0].markdown(kpi(f"{ext.detection_auroc_mean:.2f}", "AUROC on 33 new people", AMBER, "WESAD-only model"),
+                  unsafe_allow_html=True)
+    k[1].markdown(kpi(f"ρ = {ext.self_report_spearman_median:.2f}", "agreement with self-reported stress", BLUE,
+                      "median per-person Spearman"), unsafe_allow_html=True)
+    k[2].markdown(kpi(f"{ext.exercise_false_alarm_with_gate*100:.0f}%", "exercise minutes falsely flagged", RED,
+                      "the main everyday failure"), unsafe_allow_html=True)
+    k[3].markdown(kpi(f"{comb.iloc[1]['Exercise false alarms']*100:.0f}%", "after retraining with exercise", GREEN,
+                      "final model"), unsafe_allow_html=True)
+    st.markdown('<div class="h">2 · Fix: train on both datasets, exercise counted as "not stress"</div>',
+                unsafe_allow_html=True)
+    show = comb.melt(id_vars="model", var_name="metric", value_name="value")
+    fig = go.Figure()
+    for (m, c) in zip(comb.model, [GREY, GREEN]):
+        v = show[show.model == m]
+        fig.add_trace(go.Bar(x=v.metric, y=v.value, name=m, marker_color=c, text=v.value.round(2), textposition="outside"))
+    fig.update_layout(**PLOT, barmode="group", height=360, yaxis_range=[0, 1.1], legend=dict(orientation="h", y=1.12))
+    st.plotly_chart(fig, width="stretch")
+    st.caption("Leave-one-person-out over 50 people (15 WESAD + 35 PhysioNet). Accuracy on WESAD drops a little, "
+               "but the model generalises better to new people and almost stops confusing exercise with stress.")
+    if on is not None:
+        st.markdown('<div class="h">3 · Early warning (H2) on both datasets</div>', unsafe_allow_html=True)
+        st.dataframe(on.T.round(3), width="stretch")
+        st.markdown("""**Honest reading:** onset prediction does **not** transfer well. Trained on both datasets it
+reaches AUROC 0.70 on WESAD (below persistence, 0.80) and 0.63 on PhysioNet (above persistence, 0.45). In PhysioNet
+the rests between tasks are only a few minutes long, so "stress within 5 minutes" is true most of the time and the task
+is ill-posed. The app therefore keeps the WESAD-validated onset model (AUROC 0.88) and labels early warnings as
+experimental.""")
+    st.markdown('<div class="h">4 · Calibration and operating point (WESAD, final wrist model)</div>',
+                unsafe_allow_html=True)
+    cal = pd.read_csv("data/watch/calibration.csv")
+    op = pd.read_json("data/watch/operating_points.json", typ="series")
+    c1, c2 = st.columns(2, gap="large")
+    f = go.Figure()
+    f.add_trace(go.Scatter(x=[0, 1], y=[0, 1], mode="lines", line=dict(dash="dash", color=GREY), name="perfect"))
+    f.add_trace(go.Scatter(x=cal.predicted, y=cal.observed, mode="lines+markers", line=dict(color=BLUE, width=3),
+                           name="model"))
+    f.update_layout(**PLOT, height=330, xaxis_title="Predicted stress probability", yaxis_title="Observed share stressed",
+                    title=f"Calibration (Brier {op['brier']:.3f})")
+    c1.plotly_chart(f, width="stretch")
+    rows = [{"threshold": k, "sensitivity": v["sensitivity"], "specificity": v["specificity"]}
+            for k, v in op.items() if isinstance(v, dict)]
+    c2.dataframe(pd.DataFrame(rows).round(3), hide_index=True, width="stretch")
+    c2.caption("The app uses 0.5: about 81% of stress minutes caught, 94% of calm minutes correctly left alone.")
+    st.markdown('<div class="h">5 · What the model relies on</div>', unsafe_allow_html=True)
+    c1, c2 = st.columns(2, gap="large")
+    imp = pd.read_csv("data/watch/importance.csv", index_col=0).iloc[:, 0].sort_values()
+    f = go.Figure(go.Bar(x=imp.values, y=imp.index, orientation="h", marker_color=PURPLE))
+    f.update_layout(**PLOT, height=330, title="Permutation importance (AUROC drop)")
+    c1.plotly_chart(f, width="stretch")
+    ab = pd.read_csv("data/watch/ablation.csv")
+    f = go.Figure(go.Bar(x=ab.AUROC, y=ab.removed, orientation="h", marker_color=BLUE, text=ab.AUROC.round(3),
+                         textposition="outside"))
+    f.update_layout(**PLOT, height=330, xaxis_range=[.85, 1], title="Ablation: AUROC after removing a signal group")
+    c2.plotly_chart(f, width="stretch")
+    mv = pd.read_json("data/watch/manual_validation.json")
+    st.markdown('<div class="h">6 · Manual-entry model ("Check my stress now")</div>', unsafe_allow_html=True)
+    st.dataframe(mv.T.round(3), width="stretch")
+    st.markdown('<div class="h">7 · Intended use, ethics and limits</div>', unsafe_allow_html=True)
+    st.markdown("""
+- **Intended use:** self-awareness and research. It is not a diagnostic tool for anxiety disorders; acute stress
+  in a lab is a proxy for, not the same as, clinical anxiety.
+- **Population:** healthy young adults (WESAD mean age ~27; PhysioNet 18–30). Not validated for older adults,
+  people with heart conditions, or people on beta-blockers.
+- **Privacy:** uploads are processed in memory for the session and not stored.
+- **Known failure modes:** long exercise with little arm movement, very loose straps, caffeine and illness
+  can all raise stress scores. The reliability and activity checks reduce but do not remove this.
+""")
 
 # ======================================================================= METHODS
 else:

@@ -98,7 +98,12 @@ def run(data, models, ref_mode="auto", ref_minutes=5):
         df[f"zg_{f}"] = np.where(bad & np.isin(f, HRF), 0.0, z[f]) if f in HRF else z[f]
     zf_all = [f"zg_{f}" for f in feats]
     df = add_trends(df, zf_all)
-    det, ons = models[f"detect_{group}"], models[f"onset_{group}"]
+    df["raw_motion"] = df.motion
+    if group == "full" and "detect_combined" in models:  # final model: trained on WESAD + PhysioNet incl. exercise
+        # onset: the WESAD-trained model validated best (H2); combined-data onset did not generalise
+        det, ons = models["detect_combined"], models["onset_full"]
+    else:
+        det, ons = models[f"detect_{group}"], models[f"onset_{group}"]
     df["p_stress"] = det["model"].predict_proba(df[det["features"]].fillna(0))[:, 1]
     df["p_onset"] = ons["model"].predict_proba(df[ons["features"]].fillna(0))[:, 1]
     df["p_stress_s"] = df.p_stress.rolling(3, min_periods=1, center=True).mean()
