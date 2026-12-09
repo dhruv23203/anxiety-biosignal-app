@@ -121,3 +121,12 @@ def add_trends(df, feats, lags=(6, 18)):
         for L in lags:
             out[f"{f}_d{L}"] = df[f] - df[f].shift(L)
     return out
+
+
+class Ens:
+    """Soft-voting ensemble of fitted classifiers (random forest + extra trees + gradient boosting)."""
+    def __init__(self, ms):
+        self.ms = ms
+
+    def predict_proba(self, X):
+        return np.mean([m.predict_proba(X) for m in self.ms], axis=0)

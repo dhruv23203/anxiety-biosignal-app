@@ -40,3 +40,19 @@ python research/external_validation.py <physionet_root> .
 python research/combined_training.py out/ <physionet_root> .
 ```
 `data/` holds derived per-minute features and result tables only. Research prototype, not a medical device.
+
+## Update: three datasets
+Added Stress-Predict (Iqbal et al., Sensors 2022; Empatica E4, 34 people) as a third dataset
+(`research/stresspredict_windows.py`, `research/multi_dataset.py`, `research/multi_dataset_v2.py`).
+Person-grouped 10-fold CV, AUROC per unseen person:
+
+| Model | WESAD | PhysioNet | Stress-Predict | Exercise false alarms |
+|---|---|---|---|---|
+| Previous RF, WESAD + PhysioNet (LOPO) | 0.898 | 0.723 | – | 3.1% |
+| Ensemble RF + ExtraTrees + GBM, WESAD + PhysioNet (app model) | 0.905 | 0.728 | 0.624 (external) | 2.8% |
+| Same ensemble, all three datasets (no hyperventilation) | 0.830 | 0.728 | 0.706 | 7.9% |
+| Same ensemble, all three datasets (with hyperventilation) | 0.776 | 0.734 | 0.689 | 8.0% |
+
+Simply pooling the third dataset lowered accuracy on the others: its stress tasks (incl. a hyperventilation
+breathing task) and labels differ. The app uses the WESAD + PhysioNet ensemble and reports Stress-Predict as an
+external test.

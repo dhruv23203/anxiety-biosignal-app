@@ -226,6 +226,58 @@ button[data-testid="stBaseButton-pillsActive"] { border-radius: 99px !important;
 .fval { font-family:'Fraunces',serif; font-size: 1.3rem; font-weight: 600; }
 .js-plotly-plot .plotly .modebar { display: none !important; }
 [data-testid="stPlotlyChart"] { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 8px 10px 4px 10px; }
+
+[data-testid="stTooltipContent"], [data-baseweb="tooltip"] > div, [data-baseweb="tooltip"] { background: var(--card) !important; color: var(--ink) !important; border: 1px solid var(--border); border-radius: 10px; }
+[data-baseweb="tooltip"] * { color: var(--ink) !important; background: transparent; }
+[data-baseweb="popover"] > div { background: var(--card) !important; border: 1px solid var(--border) !important; border-radius: 12px !important; box-shadow: 0 12px 30px rgba(0,0,0,.25) !important; }
+[data-baseweb="popover"] [role="listbox"], [data-baseweb="popover"] ul { background: var(--card) !important; }
+[data-baseweb="popover"] [role="option"] { background: var(--card) !important; color: var(--ink) !important; }
+[data-baseweb="popover"] [role="option"]:hover, [data-baseweb="popover"] [aria-selected="true"] { background: var(--chip) !important; color: var(--accent) !important; }
+[data-baseweb="popover"] [role="option"] * { color: inherit !important; }
+[data-testid="stSelectbox"] [data-baseweb="select"] > div { border-radius: 12px !important; border: 1px solid var(--border) !important; }
+[data-testid="stFileUploaderDropzone"] { background: var(--soft) !important; border: 1.5px dashed var(--border) !important; border-radius: 14px; }
+[data-testid="stFileUploaderDropzone"] * { color: var(--ink) !important; }
+[data-testid="stFileUploaderDropzone"] button { background: var(--card) !important; border: 1px solid var(--border) !important; }
+[data-testid="stExpander"] details { border-radius: 14px !important; }
+[data-testid="stNumberInputStepDown"], [data-testid="stNumberInputStepUp"] { background: transparent !important; color: var(--muted) !important; border: 0 !important; }
+[data-testid="stNumberInputStepDown"]:hover, [data-testid="stNumberInputStepUp"]:hover { color: var(--accent) !important; }
+[data-testid="stButtonGroup"] > div { flex-wrap: wrap; gap: 6px; }
+[data-testid="stButtonGroup"] button { border-radius: 99px !important; border: 1px solid var(--border) !important; }
+[data-testid="stRadio"] [role="radiogroup"] label > div:first-child { border-color: var(--muted); }
+[data-testid="stToggle"] p, [data-testid="stCheckbox"] p { color: var(--ink) !important; }
+[data-testid="stHeader"] [data-testid="stToolbar"] * { color: var(--ink) !important; }
+[data-testid="stStatusWidget"] * { color: var(--muted) !important; }
+.tip { padding-top: 0; flex: 1; }
+@media (max-width: 640px) {
+  [data-testid="stButtonGroup"] button { flex: 1 1 auto; }
+  .result .rtop { flex-direction: column; align-items: flex-start; }
+  .rmsg { font-size: 1.15rem; }
+  .wk { gap: 6px; } .wk .c { width: 30px; height: 30px; }
+  .feed .fval { font-size: 1.1rem; }
+  [data-testid="stPlotlyChart"] { padding: 4px; }
+  .chat-head small { display:none; }
+  .bub { max-width: 92%; }
+  .tile { min-height: 0; padding: 14px; } .tile .tn { margin-top: 8px; }
+  .stories { padding-bottom: 8px; }
+  section[data-testid="stSidebar"] { width: 84vw !important; }
+}
+[data-testid="stSelectbox"] [role="group"] { background: var(--soft) !important; border: 1px solid var(--border) !important; border-radius: 12px !important; }
+[data-testid="stSelectbox"] [role="group"]:focus-within { border-color: var(--accent) !important; }
+[data-testid="stSelectbox"] input { background: transparent !important; color: var(--ink) !important; font-weight: 600; }
+[data-testid="stSelectbox"] button[aria-haspopup] { background: transparent !important; color: var(--ink) !important; border: 0 !important; }
+[data-testid="stSelectboxVirtualDropdown"] { background: var(--card) !important; border: 1px solid var(--border) !important; border-radius: 12px !important;
+      box-shadow: 0 14px 34px rgba(0,0,0,.28) !important; padding: 4px !important; }
+[data-testid="stSelectboxVirtualDropdown"] [role="option"] { color: var(--ink) !important; border-radius: 8px; }
+[data-testid="stSelectboxVirtualDropdown"] [role="option"] * { color: inherit !important; background: transparent !important; }
+[data-testid="stSelectboxVirtualDropdown"] [role="option"]:hover, [data-testid="stSelectboxVirtualDropdown"] [role="option"][data-focused],
+[data-testid="stSelectboxVirtualDropdown"] [role="option"][aria-selected="true"] { background: var(--chip) !important; color: var(--accent) !important; }
+.st-key-mnav { display: none; }
+@media (max-width: 640px) {
+  .st-key-mnav { display: block; position: sticky; top: 3.3rem; z-index: 50; background: var(--bg); margin: -8px -4px 10px -4px; padding: 6px 4px; }
+  .st-key-mnav [data-testid="stButtonGroup"] > div { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; }
+  .st-key-mnav [data-testid="stButtonGroup"] button { flex: 0 0 auto !important; white-space: nowrap; }
+  .kpi { padding: 8px 2px 4px 2px; } .kpi .v { font-size: 1.6rem; }
+}
 .alertbar { border: 1px solid var(--accent); background: rgba(210,85,58,.08); border-radius: 10px; padding: 10px 14px; color: var(--ink); margin: 8px 0; }
 </style>
 """, unsafe_allow_html=True)
@@ -306,6 +358,52 @@ def card(icon, t, p):
     return f'<div class="card"><div class="icon">{svg(icon, 22) if icon in ICONS else f"<b>{icon}</b>"}</div><h3>{t}</h3><p>{p}</p></div>'
 
 
+def manual_score(hr_now, hr_3, hrv_now, t_now, t_3, hr_rest, hrv_rest, use_t=True, explain=True):
+    """Score one manual check with the validated 4-feature model. Returns (x, clipped, p, po, contrib)."""
+    mm = manual_models(); F = mm["features"]; rng = mm["ranges"]
+    x = {"hr_delta": hr_now - hr_rest, "hr_trend": hr_now - hr_3, "hrv_ratio": hrv_now / max(hrv_rest, 1),
+         "temp_trend": (t_now - t_3) if use_t else 0.0}
+    clipped = {k: float(np.clip(v, rng[k][0], rng[k][1])) for k, v in x.items()}
+    X = pd.DataFrame([clipped])[F]
+    p = float(mm["models"]["detect"].predict_proba(X)[0, 1])
+    po = float(mm["models"]["onset"].predict_proba(X)[0, 1])
+    calm = {"hr_delta": 0.0, "hr_trend": 0.0, "hrv_ratio": 1.0, "temp_trend": 0.0}
+    contrib = {}
+    for f in (F if explain else []):
+        X2 = X.copy(); X2[f] = calm[f]
+        contrib[f] = p - float(mm["models"]["detect"].predict_proba(X2)[0, 1])
+    return x, clipped, p, po, contrib
+
+
+DEMO_DAY = [  # time, hr_now, hr_3min_ago, hrv_now, temp_now, temp_3min_ago, felt (1-10), activity, note
+    ("07:40", 66, 66, 64, 33.6, 33.6, 2, "Sitting / still", "woke up"),
+    ("08:35", 104, 98, 41, 33.0, 33.1, 4, "Walking", "rushing to class"),
+    ("09:20", 73, 72, 57, 33.5, 33.5, 3, "Sitting / still", "lecture"),
+    ("10:45", 79, 76, 50, 33.3, 33.4, 6, "Sitting / still", "quiz announced"),
+    ("11:10", 96, 91, 37, 33.0, 33.3, 8, "Sitting / still", "quiz"),
+    ("11:40", 78, 84, 51, 33.4, 33.2, 5, "Sitting / still", "after a 2-min reset"),
+    ("13:15", 70, 70, 61, 33.7, 33.7, 2, "Sitting / still", "lunch with friends"),
+    ("15:30", 78, 75, 52, 33.4, 33.5, 5, "Sitting / still", "lab deadline"),
+    ("16:05", 89, 83, 42, 33.1, 33.4, 7, "Sitting / still", "demo not working"),
+    ("17:30", 118, 112, 30, 33.9, 33.8, 3, "Exercising", "badminton"),
+    ("19:45", 69, 69, 62, 33.6, 33.6, 2, "Sitting / still", "dinner"),
+    ("22:30", 72, 70, 58, 33.5, 33.5, 4, "Sitting / still", "scrolling in bed"),
+]
+
+
+def load_demo_day(ss):
+    ss.setdefault("hr_rest", 68); ss.setdefault("hrv_rest", 60)
+    ss.history = []
+    for t, hn, h3, hv, tn, t3, feel, act, note in DEMO_DAY:
+        if act != "Sitting / still":
+            ss.history.append({"time": t + ":00", "stress": np.nan, "early_warning": np.nan,
+                               "status": "Not scored (active)", "you_felt": feel, "hr": hn, "note": note})
+            continue
+        _, _, p, po, _ = manual_score(hn, h3, hv, tn, t3, ss.hr_rest, ss.hrv_rest, explain=False)
+        ss.history.append({"time": t + ":00", "stress": round(p * 100), "early_warning": round(po / .064, 1),
+                           "status": status_of(p)[0], "you_felt": feel, "hr": hn, "note": note})
+
+
 def status_of(p):
     if p is None or np.isnan(p):
         return "No reading", GREY
@@ -326,10 +424,7 @@ with st.sidebar:
                     key="nav")
     st.markdown("---")
     if "dark" not in st.session_state:
-        try:
-            st.session_state.dark = st.context.theme.type == "dark"
-        except Exception:
-            st.session_state.dark = False
+        st.session_state.dark = True
     st.toggle("Dark mode", key="dark", help="Switch between light and dark appearance")
     st.caption("Needs only a wrist device. Chest-strap ECG was used once, during training, as ground truth. "
                "Research prototype, not a medical device.")
@@ -409,6 +504,8 @@ hr { border-color: var(--border); }
 .stop { color: var(--muted); border-color: var(--border); } .line { background: var(--border); }
 [data-baseweb="select"] > div > div, [data-baseweb="select"] [role="presentation"] { background: transparent !important; }
 [data-baseweb="select"] svg { fill: var(--ink); color: var(--ink); }
+[data-baseweb="select"] > div > div:last-child, [data-baseweb="select"] > div > div:last-child * { background: transparent !important; background-color: transparent !important; }
+[data-testid="stSelectbox"] [data-baseweb="select"] > div { background: var(--soft) !important; }
 [data-testid="stChatInputTextArea"] { color: var(--ink) !important; }
 [data-testid="stChatInputTextArea"]::placeholder, input::placeholder, textarea::placeholder { color: var(--muted) !important; opacity: 1; }
 [data-testid="stChatInputSubmitButton"] { color: var(--ink); }
@@ -418,6 +515,15 @@ hr { border-color: var(--border); }
 if DARK:
     css += '[data-testid="stDataFrame"], [data-testid="stTable"] { filter: invert(.92) hue-rotate(180deg); }'
 st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
+
+SHORT = {"Overview": "Home", "Today": "Today", "Check my stress now": "Check", "My stress timeline": "Timeline",
+         "Fixing noisy wrist data": "Noise fix", "Hypotheses H1 & H2": "H1 & H2", "Validation & model card": "Validation",
+         "Methods": "Methods"}
+st.session_state.nav_m = page
+with st.container(key="mnav"):
+    st.segmented_control("Section", list(NAV), key="nav_m", label_visibility="collapsed",
+                         format_func=lambda k: f":material/{NAV[k]}: {SHORT[k]}",
+                         on_change=lambda: st.session_state.update(nav=st.session_state.nav_m or page))
 
 # ======================================================================= OVERVIEW
 if page.endswith("Overview"):
@@ -532,12 +638,16 @@ elif page.endswith("Today"):
     with top[1]:
         st.markdown('<div class="swipe"><div class="muted">no wrong answers</div><div class="q">Honestly, how are you right now?</div>'
                     '<div class="muted">Your answer trains your own baseline over time.</div></div>', unsafe_allow_html=True)
-        c = st.columns(3)
-        for i, (em, val, mi) in enumerate((("Calm", 2, "sentiment_satisfied"), ("Okay", 5, "sentiment_neutral"),
-                                           ("Tense", 8, "sentiment_stressed"))):
-            if c[i].button(em, icon=f":material/{mi}:", width="stretch", key=f"mood{i}"):
-                ss.moods.append({"time": pd.Timestamp.now(tz="Asia/Kolkata").strftime("%H:%M"), "feel": val})
+        MOODS = {"Calm": (2, "sentiment_satisfied"), "Okay": (5, "sentiment_neutral"), "Tense": (8, "sentiment_stressed")}
+
+        def _mood():
+            m = ss.get("mood_pick")
+            if m:
+                ss.moods.append({"time": pd.Timestamp.now(tz="Asia/Kolkata").strftime("%H:%M"), "feel": MOODS[m][0]})
                 st.toast("Noted. Thanks for being honest.", icon=":material/check_circle:")
+                ss.mood_pick = None
+        st.segmented_control("Mood", list(MOODS), key="mood_pick", on_change=_mood, width="stretch",
+                             label_visibility="collapsed", format_func=lambda m: f":material/{MOODS[m][1]}: {m}")
         if ss.moods:
             st.caption(f"{len(ss.moods)} check-ins today · last: {ss.moods[-1]['time']}")
 
@@ -635,11 +745,10 @@ elif page.endswith("Today"):
                 "Drink a glass of water before your next task.", "Name the feeling: 'I notice I'm tense'.",
                 "Stand up and roll your shoulders 5 times.", "Plan the next small step, not the whole task."]
         for t in sorted(tips, key=lambda t: -ss.votes.get(t, 0)):
-            c = st.columns([.16, .16, .68])
-            if c[0].button("", icon=":material/arrow_upward:", key=f"up_{t}"):
+            row = st.container(horizontal=True, vertical_alignment="center", gap="small")
+            if row.button(str(ss.votes.get(t, 0)), icon=":material/arrow_upward:", key=f"up_{t}"):
                 ss.votes[t] = ss.votes.get(t, 0) + 1; st.rerun()
-            c[1].markdown(f"<div class='votes'>{ss.votes.get(t, 0)}</div>", unsafe_allow_html=True)
-            c[2].markdown(f"<div class='tip'>{t}</div>", unsafe_allow_html=True)
+            row.markdown(f"<div class='tip'>{t}</div>", unsafe_allow_html=True)
         st.caption("Upvote what works for you. The best ones float to the top.")
 
     # ---- weekly wrap + data
@@ -849,10 +958,73 @@ elif page.endswith("timeline"):
     st.markdown(hd("watch", "My stress timeline", "title"), unsafe_allow_html=True)
     st.markdown('<div class="sub">Load watch data to see your stress level and early warnings minute by minute.</div>',
                 unsafe_allow_html=True)
-    src = st.segmented_control("Data", ["Real session (held-out person)", "Upload my watch data", "Sample watch file"],
-                               default="Real session (held-out person)")
+    src = st.segmented_control("Data", ["My checks", "Real session (held-out person)", "Upload my watch data",
+                                        "Sample watch file"], default="My checks", key="tl_src")
     df, truth = None, None
-    if src == "Real session (held-out person)":
+    if src == "My checks" or src is None:
+        ss = st.session_state
+        ss.setdefault("history", [])
+        H = pd.DataFrame(ss.history)
+        c = st.columns([1.3, 1, 2])
+        if c[0].button("Load a demo day", icon=":material/auto_awesome:", type="primary" if H.empty else "secondary",
+                       width="stretch", help="Fills today with 12 realistic checks, scored live by the model."):
+            load_demo_day(ss); st.rerun()
+        if not H.empty and c[1].button("Clear", icon=":material/delete:", width="stretch"):
+            ss.history = []; ss.pop("last", None); st.rerun()
+        if H.empty:
+            st.markdown(card("left", "No checks yet today", "Add checks on the <b>Check my stress now</b> screen and they "
+                             "show up here. Presenting? Tap <b>Load a demo day</b> for a realistic student day "
+                             "(class, quiz, deadline, badminton), every point scored live by the model."),
+                        unsafe_allow_html=True)
+        else:
+            if "note" not in H:
+                H["note"] = ""
+            H["note"] = H["note"].fillna("")
+            H["when"] = pd.to_datetime("2026-01-01 " + H.time.str[:8], errors="coerce")
+            sc = H.dropna(subset=["stress"])
+            k = st.columns(4)
+            peak = sc.loc[sc.stress.idxmax()] if len(sc) else None
+            k[0].markdown(kpi(str(len(H)), "checks today", BLUE, f"{len(H) - len(sc)} skipped while moving"),
+                          unsafe_allow_html=True)
+            k[1].markdown(kpi(f"{sc.stress.mean():.0f}%" if len(sc) else "—", "average stress", AMBER,
+                              f"{(sc.stress < 30).mean() * 100:.0f}% of checks calm" if len(sc) else ""),
+                          unsafe_allow_html=True)
+            k[2].markdown(kpi(f"{peak.stress:.0f}%" if peak is not None else "—", "peak", RED,
+                              f"at {peak.time[:5]}{' · ' + peak.note if peak is not None and peak.note else ''}"
+                              if peak is not None else ""), unsafe_allow_html=True)
+            agree = (np.corrcoef(sc.stress, sc.you_felt)[0, 1] if len(sc) > 2 and sc.you_felt.std() > 0 else np.nan)
+            k[3].markdown(kpi(f"{agree:.2f}" if not np.isnan(agree) else "—", "model vs how you felt", GREEN,
+                              "correlation, 1 = perfect agreement"), unsafe_allow_html=True)
+            f = go.Figure()
+            for y0, y1, cz in ((0, 30, GREEN), (30, 50, AMBER), (50, 105, RED)):
+                f.add_hrect(y0=y0, y1=y1, fillcolor=cz, opacity=.07, line_width=0)
+            f.add_hline(y=ss.get("alert_at", 50), line=dict(color=RED, dash="dot", width=1.2),
+                        annotation_text=f"your alert {ss.get('alert_at', 50)}%", annotation_position="top left",
+                        annotation_font_color=RED)
+            f.add_trace(go.Scatter(x=sc.when, y=sc.stress, mode="lines+markers", name="Measured stress",
+                                   line=dict(color=RED, width=3, shape="spline", smoothing=.6), fill="tozeroy",
+                                   fillcolor="rgba(210,85,58,.10)",
+                                   marker=dict(size=10, color=[status_of(v / 100)[1] for v in sc.stress],
+                                               line=dict(color=_card, width=2)),
+                                   customdata=sc.note, hovertemplate="%{x|%H:%M} · %{y:.0f}%<br>%{customdata}<extra></extra>"))
+            f.add_trace(go.Scatter(x=sc.when, y=sc.you_felt * 10, mode="markers", name="How you felt",
+                                   marker=dict(color=PURPLE, size=11, symbol="circle-open", line=dict(width=2.5)),
+                                   hovertemplate="felt %{y:.0f}%<extra></extra>"))
+            mv = H[H.stress.isna()]
+            if len(mv):
+                f.add_trace(go.Scatter(x=mv.when, y=[4] * len(mv), mode="markers", name="Skipped (moving)",
+                                       marker=dict(color=GREY, size=11, symbol="x-thin", line=dict(width=2.5, color=GREY)),
+                                       customdata=mv.note, hovertemplate="%{x|%H:%M} · moving · %{customdata}<extra></extra>"))
+            for _, r in sc[sc.note != ""].iterrows():
+                if r.stress >= 50:
+                    f.add_annotation(x=r.when, y=r.stress, text=r.note, showarrow=True, arrowhead=0, ay=-34,
+                                     font=dict(size=11, color=INK), arrowcolor=GREY)
+            f.update_layout(**PLOT, height=400, yaxis=dict(range=[0, 108], ticksuffix="%", title="Stress level"),
+                            xaxis=dict(tickformat="%H:%M"))
+            st.plotly_chart(f, width="stretch", theme=None, config={"displayModeBar": False})
+            st.caption("Each dot is one check, scored by the model. Purple rings are how you said you felt. "
+                       "Grey crosses were skipped because you were moving.")
+    elif src == "Real session (held-out person)":
         sid = st.selectbox("Person", sorted(replays.subject.unique(), key=lambda s: int(s[1:])), index=7,
                            help="Real WESAD wrist recording. The models that score it were trained without this person.")
         df = replays[replays.subject == sid].copy()
@@ -1114,6 +1286,22 @@ elif page.endswith("model card"):
     st.plotly_chart(fig, width="stretch", theme=None)
     st.caption("Leave-one-person-out over 50 people (15 WESAD + 35 PhysioNet). Accuracy on WESAD drops a little, "
                "but the model generalises better to new people and almost stops confusing exercise with stress.")
+    if os.path.exists("data/combined/multi_detection.csv"):
+        md = pd.read_csv("data/combined/multi_detection.csv")
+        st.markdown('<div class="h">2b · Adding a third dataset and stronger models</div>', unsafe_allow_html=True)
+        st.markdown("Stress-Predict (Iqbal et al., 2022; same Empatica E4 watch, 34 people, Stroop test, interview, "
+                    "hyperventilation) was added, for **84 people across 3 independent labs**. Models were compared "
+                    "with person-grouped 10-fold cross-validation, so no person is ever in both training and testing.")
+        cols = ["WESAD AUROC", "PhysioNet stress AUROC", "Stress-Predict AUROC", "All people AUROC"]
+        f = go.Figure()
+        pal = [GREY, BLUE, PURPLE, RED, AMBER]
+        for i, (_, r) in enumerate(md.iterrows()):
+            f.add_trace(go.Bar(name=r.model, x=[c.replace(" AUROC", "") for c in cols], y=[r[c] for c in cols],
+                               marker_color=pal[i % len(pal)], text=[f"{r[c]:.2f}" for c in cols], textposition="outside"))
+        f.update_layout(**PLOT, barmode="group", height=380, yaxis=dict(range=[.5, 1.02], title="AUROC per unseen person"),
+                        legend=dict(orientation="h", y=1.18))
+        st.plotly_chart(f, width="stretch", theme=None, config={"displayModeBar": False})
+        st.dataframe(md.set_index("model").round(3), width="stretch")
     if on is not None:
         st.markdown('<div class="h">3 · Early warning (H2) on both datasets</div>', unsafe_allow_html=True)
         st.dataframe(on.T.round(3), width="stretch")
@@ -1149,9 +1337,19 @@ experimental.""")
                          textposition="outside"))
     f.update_layout(**PLOT, height=330, xaxis_range=[.85, 1], title="Ablation: AUROC after removing a signal group")
     c2.plotly_chart(f, width="stretch", theme=None)
-    mv = pd.read_json("data/watch/manual_validation.json")
     st.markdown('<div class="h">6 · Manual-entry model ("Check my stress now")</div>', unsafe_allow_html=True)
-    st.dataframe(mv.T.round(3), width="stretch")
+    if os.path.exists("data/combined/manual_multi.csv"):
+        mm6 = pd.read_csv("data/combined/manual_multi.csv").set_index("model")
+        st.dataframe(mm6.round(3), width="stretch")
+        mv = pd.read_json("data/watch/manual_validation.json")
+        st.markdown(f"""The form uses four numbers you can read off a watch (heart rate vs your normal, its 3-minute
+trend, HRV vs your normal, skin-temperature trend). On WESAD, separating rest from the stress test, it reaches
+AUROC **{mv.loc['AUROC', 'detect']:.2f}**. The table above is the harder test: trained and tested across all three
+datasets, including relaxing activities as non-stress. There it drops to about **0.6**, so four hand-typed numbers are
+a rough guide, not a measurement. The full wrist model (timeline) uses many more signals and does much better.""")
+    else:
+        mv = pd.read_json("data/watch/manual_validation.json")
+        st.dataframe(mv.T.round(3), width="stretch")
     st.markdown('<div class="h">7 · Intended use, ethics and limits</div>', unsafe_allow_html=True)
     st.markdown("""
 - **Intended use:** self-awareness and research. It is not a diagnostic tool for anxiety disorders; acute stress
