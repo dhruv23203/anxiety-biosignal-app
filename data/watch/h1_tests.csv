@@ -1,0 +1,7 @@
+A,B,mean_diff,A_better_in,wilcoxon_p
+"Naive wrist + personal normalisation, RF","Naive wrist, no normalisation, RF",0.028358585678650208,7,0.26039294361048326
+"Cleaned wrist + normalisation, RF","Mid-term: naive wrist, no normalisation, LogReg",0.029504756504366948,10,0.0280561241492436
+"Naive wrist + personal normalisation, RF","Mid-term: naive wrist, no normalisation, LogReg",0.03045886646592453,10,0.05973901545539241
+Cleaned wrist + normalisation + chest teacher (distilled RF),"Cleaned wrist + normalisation, RF",-0.08150527333306633,2,0.009632975772588674
+"FINAL: cleaned, drift-robust, normalised RF","Mid-term: naive wrist, no normalisation, LogReg",0.0034779579053698514,7,0.7298909084206947
+"FINAL: cleaned, drift-robust, normalised RF","Naive wrist, no normalisation, RF",0.0013776771180955328,4,0.700703412251682

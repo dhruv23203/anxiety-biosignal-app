@@ -1,245 +1,398 @@
-import io
 import joblib
 import numpy as np
 import pandas as pd
-import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
-from biosignal import WIN, window_features, calibrate, demo_recording
+from watch_infer import load_upload, run
 
-st.set_page_config(page_title="Anxiety Biosignal Prediction", page_icon="💓", layout="wide")
+st.set_page_config(page_title="StressSense · everyday stress early warning", page_icon="⌚", layout="wide",
+                   initial_sidebar_state="expanded")
 
-BLUE, RED, GREY, PURPLE = "#4C78A8", "#E45756", "#9D9D9D", "#B279A2"
+BLUE, RED, GREY, PURPLE, GREEN, AMBER, INK = "#3B6FD8", "#E5484D", "#9AA4B2", "#8E4EC6", "#30A46C", "#F5A524", "#0F172A"
+PLOT = dict(template="plotly_white", font=dict(family="Inter, sans-serif", size=13), margin=dict(l=10, r=10, t=36, b=10))
 
-
-@st.cache_data
-def load():
-    f = pd.read_csv("data/features.csv")
-    f["Condition"] = f.label.map({0: "Baseline", 1: "Stress"})
-    return (f, pd.read_csv("data/results_summary.csv"), pd.read_csv("data/results_per_subject.csv"),
-            pd.read_csv("data/stats_chest_vs_wrist.csv"), pd.read_csv("data/noise_check.csv"),
-            pd.read_csv("data/noise_check_per_subject.csv"))
+st.markdown("""
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
+.block-container { padding-top: 1.4rem; max-width: 1280px; }
+section[data-testid="stSidebar"] { background: #0F172A; }
+section[data-testid="stSidebar"] * { color: #E2E8F0 !important; }
+.hero { background: linear-gradient(120deg,#0F172A 0%,#1E3A8A 60%,#E5484D 140%); border-radius: 22px;
+        padding: 36px 40px; color: white; margin-bottom: 22px; }
+.hero h1 { font-size: 2.35rem; font-weight: 800; margin: 0 0 8px 0; color: white; line-height: 1.15; }
+.hero p { font-size: 1.08rem; opacity: .92; margin: 0; max-width: 860px; }
+.pill { display:inline-block; background: rgba(255,255,255,.16); padding: 4px 12px; border-radius: 99px;
+        font-size: .78rem; margin-bottom: 14px; letter-spacing: .4px; }
+.card { background: white; border: 1px solid #E5E7EB; border-radius: 16px; padding: 20px 22px; height: 100%;
+        box-shadow: 0 1px 3px rgba(15,23,42,.06); }
+.card h3 { font-size: 1.05rem; margin: 6px 0; font-weight: 700; color: #0F172A; }
+.card p { color: #475569; font-size: .94rem; margin: 0; line-height: 1.5; }
+.card .icon { font-size: 1.6rem; }
+.kpi { background: white; border: 1px solid #E5E7EB; border-radius: 16px; padding: 16px 18px;
+       box-shadow: 0 1px 3px rgba(15,23,42,.06); height: 100%; }
+.kpi .v { font-size: 1.85rem; font-weight: 800; line-height: 1.1; }
+.kpi .l { color: #64748B; font-size: .84rem; margin-top: 4px; }
+.kpi .s { color: #94A3B8; font-size: .76rem; margin-top: 2px; }
+.status { border-radius: 16px; padding: 16px 18px; color: white; height: 100%; }
+.status .v { font-size: 1.7rem; font-weight: 800; }
+.status .l { opacity: .9; font-size: .85rem; }
+.title { font-size: 1.45rem; font-weight: 780; color: #0F172A; margin: 6px 0 2px 0; }
+.sub { color: #64748B; margin-bottom: 14px; }
+.h { font-size: 1.12rem; font-weight: 720; color: #0F172A; margin: 18px 0 6px 0; }
+.flow { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.box { padding: 12px 14px; border-radius: 12px; background:#F1F5F9; font-weight:600; font-size:.9rem; color:#0F172A; }
+.box.blue { background:#E0E9FF; } .box.red { background:#FFE4E4; } .box.green { background:#DCF5E7; }
+.box small { display:block; font-weight:400; color:#64748B; font-size:.78rem; }
+.arr { color:#94A3B8; font-size:1.3rem; }
+.verdict { display:inline-block; padding: 3px 10px; border-radius: 99px; font-size: .8rem; font-weight: 700; }
+.note { background:#F8FAFC; border-left: 4px solid #3B6FD8; padding: 10px 14px; border-radius: 8px;
+        color:#334155; font-size:.9rem; }
+</style>
+""", unsafe_allow_html=True)
 
 
 @st.cache_resource
 def models():
-    return joblib.load("model/chest_models.joblib")
+    return joblib.load("model/watch_models.joblib")
 
 
-feat, summ, per, tests, noise, noise_sub = load()
+@st.cache_data
+def tables():
+    r = lambda f: pd.read_csv(f"data/watch/{f}")
+    return (pd.read_csv("data/replays.csv"), r("h0_noise_fix.csv"), r("h1_detection.csv"), r("h1_per_subject.csv"),
+            r("h1_tests.csv"), r("h2_onset.csv"), r("h2_lead_time.csv"), pd.read_json("data/watch/summary.json",
+                                                                                     typ="series"))
 
-st.title("Anxiety Biosignal Prediction")
-st.caption("Computing for Medicine, IIIT Delhi · Group 26 · Does sensor placement matter? "
-           "Chest vs wrist biosignals for stress detection on WESAD (15 subjects).")
 
-tab_over, tab_noise, tab_res, tab_feat, tab_try, tab_about = st.tabs(
-    ["Overview", "Sensor noise", "Detection results", "Feature explorer", "Try it: live stress check", "Methods"])
+@st.cache_data(show_spinner=False)
+def analyse_upload(_files, key, ref_mode, ref_min):
+    return run(load_upload(_files), models(), ref_mode, ref_min)
 
-# ------------------------------------------------------------------ overview
-with tab_over:
-    nb = noise.set_index("label")
-    c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Wrist HR error at baseline", f"{nb.loc['Baseline','MAE_bpm']:.1f} bpm")
-    c2.metric("Wrist HR error during stress", f"{nb.loc['Stress','MAE_bpm']:.1f} bpm",
-              delta=f"+{nb.loc['Stress','MAE_bpm']-nb.loc['Baseline','MAE_bpm']:.1f} bpm", delta_color="inverse")
-    cal = summ[summ.normalisation == "calibrated"].set_index(["features", "model"])
-    c3.metric("Chest AUROC (all signals, LogReg)", f"{cal.loc[('Chest (all)','LogReg'),'AUROC']:.3f}")
-    c4.metric("Wrist AUROC (all signals, LogReg)", f"{cal.loc[('Wrist (E4)','LogReg'),'AUROC']:.3f}")
-    st.markdown("""
-**Question.** Our mid-term used wrist (Empatica E4) signals, which are noisy. WESAD also records a chest device
-(RespiBAN: ECG and respiration at 700 Hz) on the same people at the same time, so we can measure how much
-placement matters.
 
-**Findings.**
-1. Wrist heart rate is accurate at rest but breaks down during the stress task (public speaking, mental arithmetic):
-   the error grows about five-fold and two thirds of stress windows are off by more than 10 bpm.
-2. Both sensors still separate baseline from stress almost perfectly (AUROC around 0.99), with no significant difference.
-3. The wrist scores well partly for the wrong reason: its HRV features are mostly artifact during stress
-   (wrist RMSSD around 390 ms, physiologically implausible), and artifacts grow with the stress task.
-   Chest ECG gives valid physiology (heart rate up, RMSSD down), which is what should transfer outside the lab.
-""")
+def kpi(v, label, color=INK, small=""):
+    return f'<div class="kpi"><div class="v" style="color:{color}">{v}</div><div class="l">{label}</div>' \
+           f'<div class="s">{small}</div></div>'
 
-# ------------------------------------------------------------------ noise
-with tab_noise:
-    st.subheader("Same 60-second windows, two sensors")
-    d = feat.dropna(subset=["chest_ecg_HR", "wrist_bvp_HR"])
-    fig = px.scatter(d, x="chest_ecg_HR", y="wrist_bvp_HR", color="Condition", opacity=.45,
-                     color_discrete_map={"Baseline": BLUE, "Stress": RED}, hover_data=["subject"],
-                     labels={"chest_ecg_HR": "Heart rate from chest ECG (bpm)",
-                             "wrist_bvp_HR": "Heart rate from wrist PPG (bpm)"})
-    fig.add_trace(go.Scatter(x=[40, 150], y=[40, 150], mode="lines", line=dict(dash="dash", color="black"),
-                             name="Perfect agreement"))
-    fig.update_layout(xaxis_range=[40, 150], yaxis_range=[40, 150], height=480)
-    st.plotly_chart(fig, width="stretch")
-    st.caption("Points on the dashed line mean the wrist agrees with the chest. Stress windows (red) fall far below: "
-               "the wrist misses beats when the arms move.")
 
-    c1, c2 = st.columns([1, 1])
-    with c1:
-        st.subheader("Error per subject")
-        ns = noise_sub.sort_values("Stress")
+def card(icon, t, p):
+    return f'<div class="card"><div class="icon">{icon}</div><h3>{t}</h3><p>{p}</p></div>'
+
+
+def status_of(p):
+    if p is None or np.isnan(p):
+        return "No reading", GREY
+    return ("Calm", GREEN) if p < .3 else (("Rising", AMBER) if p < .5 else ("Stressed", RED))
+
+
+replays, noisefix, h1, h1per, h1tests, h2, lead, summ = tables()
+nf = noisefix.set_index(["method", "condition"])
+
+with st.sidebar:
+    st.markdown("## ⌚ StressSense")
+    st.caption("Everyday stress early-warning from a smartwatch · Group 26 · IIIT Delhi")
+    page = st.radio("Go to", ["🏠  Overview", "⌚  My stress timeline", "🧹  Fixing noisy wrist data",
+                              "🧪  Hypotheses H1 & H2", "📄  Methods"], label_visibility="collapsed")
+    st.markdown("---")
+    st.caption("Needs only a wrist device. Chest-strap ECG was used once, during training, as ground truth. "
+               "Research prototype, not a medical device.")
+
+# ======================================================================= OVERVIEW
+if page.endswith("Overview"):
+    st.markdown(f"""<div class="hero"><span class="pill">COMPUTING FOR MEDICINE · GROUP 26</span>
+    <h1>Know stress is coming, a few minutes before it hits.</h1>
+    <p>StressSense reads an everyday wrist device (pulse, skin conductance, skin temperature, motion), cleans the
+    noisy signal, and gives a minute-by-minute stress level plus an early warning of stress onset.
+    No chest strap needed by the user.</p></div>""", unsafe_allow_html=True)
+    k = st.columns(4)
+    k[0].markdown(kpi(f"{nf.loc[('Naive wrist (mid-term method)','Stress'),'MAE_bpm']:.1f} → "
+                      f"{nf.loc[('Robust beats + reliability gate','Stress'),'MAE_bpm']:.1f}",
+                      "wrist heart-rate error under stress (bpm)", RED, "checked against chest ECG"), unsafe_allow_html=True)
+    fin = h1.set_index('config').loc['FINAL: cleaned, drift-robust, normalised RF']
+    k[1].markdown(kpi(f"{fin.AUROC:.2f}", "stress detection AUROC (H1)", BLUE,
+                      f"unseen people · {fin.false_alarm_other_calm*100:.0f}% false alarms when relaxed"),
+                  unsafe_allow_html=True)
+    k[2].markdown(kpi(f"{h2.AUROC.iloc[0]:.2f}", "onset prediction AUROC (H2)", PURPLE,
+                      f"persistence {h2.AUROC.iloc[2]:.2f} · chance 0.50"), unsafe_allow_html=True)
+    k[3].markdown(kpi(f"{summ['lead_time_median_min']:.1f} min", "median early-warning lead time", GREEN,
+                      f"{int(summ['detected_onsets'])} of 15 onsets warned"), unsafe_allow_html=True)
+
+    st.markdown('<div class="h">How the chest data helps without the user wearing one</div>', unsafe_allow_html=True)
+    c1, c2 = st.columns(2, gap="large")
+    c1.markdown("""<div class="card"><h3>Training (once, in the lab)</h3><div class="flow">
+      <div class="box red">Wrist device<small>pulse · EDA · temp · motion</small></div><div class="arr">+</div>
+      <div class="box blue">Chest ECG<small>true heartbeat</small></div><div class="arr">→</div>
+      <div class="box">Learn when the wrist is wrong<small>reliability model</small></div></div>
+      <p style="margin-top:10px">WESAD recorded both sensors on the same 15 people at the same moments. The chest ECG
+      acts as a teacher: it shows which wrist minutes are trustworthy and which are motion garbage.</p></div>""",
+                unsafe_allow_html=True)
+    c2.markdown("""<div class="card"><h3>Everyday use (watch only)</h3><div class="flow">
+      <div class="box red">Your watch data</div><div class="arr">→</div>
+      <div class="box">Clean + rate reliability<small>drop bad minutes</small></div><div class="arr">→</div>
+      <div class="box">Compare with your calm self</div><div class="arr">→</div>
+      <div class="box green">Stress level + early warning</div></div>
+      <p style="margin-top:10px">Minutes where you are walking or the signal is unreliable are not scored, so
+      exercise or a loose strap does not create false alarms.</p></div>""", unsafe_allow_html=True)
+
+    st.markdown('<div class="h">What it gives you</div>', unsafe_allow_html=True)
+    c = st.columns(3)
+    c[0].markdown(card("📈", "Stress timeline", "A 0 to 1 stress score for every minute of your recording, with "
+                       "calm, rising and stressed zones."), unsafe_allow_html=True)
+    c[1].markdown(card("⏰", "Early warning", "Flags the minutes when your body is drifting towards a stress episode, "
+                       "typically about 3 minutes before it starts."), unsafe_allow_html=True)
+    c[2].markdown(card("🧹", "Signal-quality check", "Shows how much of your data was reliable, so you know when to "
+                       "trust the reading."), unsafe_allow_html=True)
+    st.write("")
+    st.markdown('<div class="note">👉 Open <b>My stress timeline</b> and pick a real held-out session, or upload '
+                'your own watch export.</div>', unsafe_allow_html=True)
+
+# ======================================================================= TIMELINE
+elif page.endswith("timeline"):
+    st.markdown('<div class="title">⌚ My stress timeline</div>', unsafe_allow_html=True)
+    st.markdown('<div class="sub">Load watch data to see your stress level and early warnings minute by minute.</div>',
+                unsafe_allow_html=True)
+    src = st.segmented_control("Data", ["Real session (held-out person)", "Upload my watch data", "Sample watch file"],
+                               default="Real session (held-out person)")
+    df, truth = None, None
+    if src == "Real session (held-out person)":
+        sid = st.selectbox("Person", sorted(replays.subject.unique(), key=lambda s: int(s[1:])), index=7,
+                           help="Real WESAD wrist recording. The models that score it were trained without this person.")
+        df = replays[replays.subject == sid].copy()
+        df["active"] = df.motion > .1
+        df.loc[df.active, ["p_stress", "p_onset"]] = np.nan
+        df["p_stress_s"] = df.p_stress.rolling(3, min_periods=1, center=True).mean()
+        df["p_onset_s"] = df.p_onset.rolling(3, min_periods=1).mean()
+        df["minute"] = (df.t + 60) / 60
+        truth = df
+        st.caption("Session from the WESAD study: rest, a stress test (public speech + mental arithmetic), "
+                   "funny videos, meditation, in an order that varies by person.")
+    else:
+        c1, c2 = st.columns([2, 1])
+        if src == "Upload my watch data":
+            files = c1.file_uploader("Empatica E4 export (.zip or BVP/EDA/TEMP/ACC .csv) or a smartwatch CSV with "
+                                     "time + heart_rate (+ eda, temp, acc_x/acc_y/acc_z)", accept_multiple_files=True,
+                                     type=["zip", "csv"])
+        else:
+            class F:
+                name = "demo_watch_e4.zip"
+                def getvalue(self):
+                    return open("samples/demo_watch_e4.zip", "rb").read()
+            files = [F()]
+            c1.caption("Simulated 30-min Empatica-style recording: calm → short walk → calm → waiting for a test → "
+                       "stress task → recovery.")
+            c1.download_button("⬇️ Download this sample to see the upload format",
+                               open("samples/demo_watch_e4.zip", "rb").read(), "demo_watch_e4.zip")
+        ref_mode = c2.radio("Your calm reference", ["auto", "first"], horizontal=True,
+                            format_func=lambda x: "Find calmest 5 min" if x == "auto" else "First 5 min")
+        if files:
+            with st.spinner("Cleaning the signal and scoring every minute…"):
+                key = tuple((f.name, len(f.getvalue())) for f in files)
+                df, group = analyse_upload(files, key, ref_mode, 5)
+            st.caption({"full": "Using pulse, skin conductance, temperature and motion.",
+                        "no_eda": "No skin-conductance data: using pulse, temperature and motion.",
+                        "hr_motion": "Heart rate and motion only: expect lower accuracy."}[group])
+
+    if df is not None and len(df):
+        scored = df.p_stress_s.notna()
+        cur = df.p_stress_s.dropna().iloc[-1] if scored.any() else np.nan
+        lab, col = status_of(cur)
+        stressed = (df.p_stress_s >= .5)
+        warn = (df.p_onset_s >= .5)
+        episodes = int((warn & ~warn.shift(1, fill_value=False)).sum())
+        reliable = (df.p_reliable >= .5).mean() * 100
+        k = st.columns(4)
+        k[0].markdown(f'<div class="status" style="background:{col}"><div class="l">At the end of the recording</div>'
+                      f'<div class="v">{lab}</div></div>', unsafe_allow_html=True)
+        k[1].markdown(kpi(f"{stressed.mean() * 100 * len(df) * 10 / 60 / 100:.0f} min",
+                          "time in the stressed zone", RED, f"of {len(df) * 10 / 60:.0f} min recorded"),
+                      unsafe_allow_html=True)
+        k[2].markdown(kpi(str(episodes), "early warnings raised", AMBER, "body drifting toward stress"),
+                      unsafe_allow_html=True)
+        k[3].markdown(kpi(f"{reliable:.0f}%", "reliable minutes", GREEN if reliable > 70 else AMBER,
+                          f"{df.active.mean() * 100:.0f}% skipped as physical activity"), unsafe_allow_html=True)
+
         fig = go.Figure()
-        for _, r in ns.iterrows():
-            fig.add_trace(go.Scatter(x=[r.Baseline, r.Stress], y=[r.subject] * 2, mode="lines",
-                                     line=dict(color="#ccc"), showlegend=False))
-        fig.add_trace(go.Scatter(x=ns.Baseline, y=ns.subject, mode="markers", name="Baseline",
-                                 marker=dict(color=BLUE, size=10)))
-        fig.add_trace(go.Scatter(x=ns.Stress, y=ns.subject, mode="markers", name="Stress",
-                                 marker=dict(color=RED, size=10)))
-        fig.update_layout(xaxis_title="Mean |wrist HR - chest HR| (bpm)", height=480)
+        for y0, y1, c in ((0, .3, GREEN), (.3, .5, AMBER), (.5, 1, RED)):
+            fig.add_hrect(y0=y0, y1=y1, fillcolor=c, opacity=.06, line_width=0)
+        if truth is not None:
+            for labv, nm in ((1, "rest"), (3, "funny videos"), (4, "meditation")):
+                seg = truth[truth.label == labv]
+                if len(seg):
+                    for _, blk in seg.groupby((seg.t.diff() > 10).cumsum()):
+                        fig.add_vrect(x0=blk.minute.min() - 1, x1=blk.minute.max(), fillcolor=BLUE, opacity=.05,
+                                      line_width=0, annotation_text=nm, annotation_position="top left",
+                                      annotation_font_color="#64748B")
+            st_ = truth[truth.label == 2]
+            if len(st_):
+                fig.add_vrect(x0=st_.minute.min() - 1, x1=st_.minute.max(), fillcolor=RED, opacity=.12, line_width=0,
+                              annotation_text="actual stress test", annotation_position="top left")
+        act = df.active.astype(int).diff().fillna(df.active.astype(int))
+        for s0, s1 in zip(df.minute[act == 1], list(df.minute[act == -1]) + [df.minute.max()]):
+            fig.add_vrect(x0=s0 - 1, x1=s1 - 1, fillcolor=GREY, opacity=.18, line_width=0)
+        fig.add_trace(go.Scatter(x=df.minute, y=df.p_stress_s, mode="lines", name="Stress level",
+                                 line=dict(color=INK, width=3), connectgaps=False,
+                                 hovertemplate="min %{x:.1f} · stress %{y:.2f}<extra></extra>"))
+        fig.add_trace(go.Scatter(x=df.minute[warn], y=[1.04] * int(warn.sum()), mode="markers", name="Early warning",
+                                 marker=dict(symbol="triangle-down", size=11, color=AMBER),
+                                 hovertemplate="early warning at min %{x:.1f}<extra></extra>"))
+        fig.update_layout(**PLOT, height=360, yaxis=dict(range=[0, 1.1], title="Stress level"), xaxis_title="Minutes",
+                          legend=dict(orientation="h", y=1.12))
         st.plotly_chart(fig, width="stretch")
-    with c2:
-        st.subheader("One subject over time")
-        sid = st.selectbox("Subject", sorted(feat.subject.unique(), key=lambda s: int(s[1:])), index=9)
-        q = feat[feat.subject == sid].copy()
-        q["minute"] = np.where(q.label == 0, q.t_in_block, q.t_in_block + q[q.label == 0].t_in_block.max() + 60) / 60
-        m = q.melt(id_vars=["minute", "Condition"], value_vars=["chest_ecg_HR", "wrist_bvp_HR"],
-                   var_name="Sensor", value_name="HR")
-        m["Sensor"] = m.Sensor.map({"chest_ecg_HR": "Chest ECG", "wrist_bvp_HR": "Wrist PPG"})
-        fig = px.line(m, x="minute", y="HR", color="Sensor", line_dash="Condition",
-                      color_discrete_map={"Chest ECG": BLUE, "Wrist PPG": RED},
-                      labels={"minute": "Minutes (baseline block, then stress block)", "HR": "Heart rate (bpm)"})
-        fig.update_layout(height=480)
-        st.plotly_chart(fig, width="stretch")
+        st.caption("Grey bands = physical activity (not scored). Amber triangles = early warning: not stressed yet, "
+                   "but heart rate, sweat and temperature are trending the way they do before stress.")
 
-    st.dataframe(noise.rename(columns={"label": "Condition", "MAE_bpm": "Mean error (bpm)",
-                                       "median_err": "Median error (bpm)", "share_err_gt10": "Share > 10 bpm",
-                                       "wrist_motion": "Wrist motion (g SD)", "chest_badbeats": "Chest rejected beats",
-                                       "wrist_badbeats": "Wrist rejected beats"}).round(3),
-                 hide_index=True, width="stretch")
+        c1, c2 = st.columns(2, gap="large")
+        f = go.Figure()
+        if truth is not None:
+            f.add_trace(go.Scatter(x=df.minute, y=df.chest_hr, name="Chest ECG (truth, lab only)",
+                                   line=dict(color=BLUE, width=2), connectgaps=False))
+            f.add_trace(go.Scatter(x=df.minute, y=df.hr_naive, name="Wrist, naive", line=dict(color=GREY, width=1.5)))
+        hr_clean = df.hr.where(df.p_reliable >= .5)
+        f.add_trace(go.Scatter(x=df.minute, y=hr_clean, name="Wrist, cleaned", line=dict(color=RED, width=2.5),
+                               connectgaps=False))
+        f.update_layout(**PLOT, height=300, title="Heart rate (bpm)", legend=dict(orientation="h", y=-0.25))
+        c1.plotly_chart(f, width="stretch")
+        f = go.Figure()
+        if "eda_tonic" in df and df.eda_tonic.notna().any():
+            f.add_trace(go.Scatter(x=df.minute, y=df.eda_tonic, name="Skin conductance (µS)", line=dict(color=PURPLE, width=2.5)))
+            f.update_layout(title="Skin conductance level (sweat), µS")
+        else:
+            f.add_trace(go.Scatter(x=df.minute, y=df.motion, name="Motion (g)", line=dict(color=GREY)))
+            f.update_layout(title="Wrist motion (g)")
+        f.update_layout(**PLOT, height=300, showlegend=False)
+        c2.plotly_chart(f, width="stretch")
+        st.download_button("⬇️ Download minute-by-minute results", df.to_csv(index=False), "stresssense_timeline.csv")
 
-# ------------------------------------------------------------------ results
-with tab_res:
-    c1, c2 = st.columns(2)
-    norm = c1.radio("Normalisation", ["calibrated", "raw"], horizontal=True,
-                    help="calibrated = each person z-scored with the first 5 min of their own baseline")
-    model = c2.radio("Model", ["LogReg", "RandomForest"], horizontal=True)
-    order = ["Wrist motion only", "Wrist HRV (PPG)", "Chest HRV (ECG)", "Wrist EDA + temp", "Chest ECG + resp",
-             "Wrist (E4)", "Chest (all)", "Wrist + chest"]
-    s = summ[(summ.normalisation == norm) & (summ.model == model)].set_index("features").loc[order].reset_index()
-    p = per[(per.normalisation == norm) & (per.model == model)]
-    colmap = {o: (RED if o.startswith("Wrist") else BLUE) for o in order}
-    colmap["Wrist motion only"], colmap["Wrist + chest"] = GREY, PURPLE
+# ======================================================================= NOISE
+elif page.endswith("noisy wrist data"):
+    st.markdown('<div class="title">🧹 Fixing the noisy wrist data</div>', unsafe_allow_html=True)
+    st.markdown('<div class="sub">Our professor\'s concern, measured and fixed. Every number is checked against the '
+                'chest ECG recorded at the same time.</div>', unsafe_allow_html=True)
+    m = ["Naive wrist (mid-term method)", "Robust beats", "Robust beats + reliability gate"]
+    lbl = {"Naive wrist (mid-term method)": "Mid-term method", "Robust beats": "+ robust beat cleaning",
+           "Robust beats + reliability gate": "+ chest-trained reliability gate"}
+    k = st.columns(3)
+    for i, mm in enumerate(m):
+        k[i].markdown(kpi(f"{nf.loc[(mm,'Stress'),'MAE_bpm']:.1f} bpm", f"{lbl[mm]}: error under stress",
+                          [RED, AMBER, GREEN][i],
+                          f"{nf.loc[(mm,'Stress'),'share_over_10bpm']*100:.0f}% of minutes off >10 bpm · "
+                          f"{nf.loc[(mm,'Stress'),'minutes_kept']*100:.0f}% kept"), unsafe_allow_html=True)
+    fig = go.Figure()
+    for cond, c in (("Rest", BLUE), ("Stress", RED)):
+        x = noisefix[noisefix.condition == cond]
+        fig.add_trace(go.Bar(x=[lbl[a] for a in x.method], y=x.MAE_bpm, name=cond, marker_color=c,
+                             text=x.MAE_bpm.round(1), textposition="outside"))
+    fig.update_layout(**PLOT, barmode="group", height=360, yaxis_title="Mean error vs chest ECG (bpm)",
+                      legend=dict(orientation="h", y=1.1))
+    st.plotly_chart(fig, width="stretch")
+    st.markdown('<div class="h">What each step does</div>', unsafe_allow_html=True)
+    c = st.columns(3)
+    c[0].markdown(card("1️⃣", "Robust beat cleaning", "Movement makes the optical sensor miss beats or invent extra ones. "
+                       "We keep only beat intervals within 20% of the minute's median, removing those jumps."),
+                  unsafe_allow_html=True)
+    c[1].markdown(card("2️⃣", "Chest-trained reliability gate", "A model learned from the chest ECG when the wrist "
+                       f"reading is within 5 bpm of the truth (AUROC {summ['reliability_model_auroc_loso']:.2f} on new "
+                       "people). Unreliable minutes are not allowed to move the stress score."), unsafe_allow_html=True)
+    c[2].markdown(card("3️⃣", "Activity filter + personal baseline", "Minutes with strong arm movement are skipped, "
+                       "and every signal is compared with the person's own calm level, so a naturally high heart "
+                       "rate is not mistaken for stress."), unsafe_allow_html=True)
+    st.markdown('<div class="h">See it on one person</div>', unsafe_allow_html=True)
+    sid = st.selectbox("Person", sorted(replays.subject.unique(), key=lambda s: int(s[1:])), index=8)
+    q = replays[(replays.subject == sid) & replays.chest_hr.notna()].copy()
+    q["minute"] = (q.t + 60) / 60
+    f = go.Figure()
+    f.add_trace(go.Scatter(x=q.minute, y=q.chest_hr, mode="markers", name="Chest ECG (truth)", marker=dict(color=BLUE, size=5)))
+    f.add_trace(go.Scatter(x=q.minute, y=q.hr_naive, mode="markers", name="Wrist, mid-term method", marker=dict(color=GREY, size=5)))
+    qq = q[q.p_reliable >= .5]
+    f.add_trace(go.Scatter(x=qq.minute, y=qq.hr, mode="markers", name="Wrist, cleaned + gated", marker=dict(color=RED, size=5)))
+    f.update_layout(**PLOT, height=360, xaxis_title="Minutes into session", yaxis_title="Heart rate (bpm)",
+                    legend=dict(orientation="h", y=1.12))
+    st.plotly_chart(f, width="stretch")
+
+# ======================================================================= HYPOTHESES
+elif page.endswith("H2"):
+    st.markdown('<div class="title">🧪 Hypotheses from our proposal</div>', unsafe_allow_html=True)
+    st.markdown('<div class="sub">Wrist-only inputs at test time. Leave-One-Subject-Out validation, no random '
+                'window splits, no label-derived features.</div>', unsafe_allow_html=True)
+    t = h1tests.set_index(["A", "B"])
+    p_norm = t.loc[("Naive wrist + personal normalisation, RF", "Naive wrist, no normalisation, RF"), "wilcoxon_p"]
+    p_lr = t.loc[("Cleaned wrist + normalisation, RF", "Mid-term: naive wrist, no normalisation, LogReg"), "wilcoxon_p"]
+    st.markdown('<div class="h">H1 · Stress detection from wrist signals</div>', unsafe_allow_html=True)
+    c1, c2 = st.columns([1.4, 1], gap="large")
+    order = list(h1.config)
+    short = {o: o.replace("Mid-term: ", "").replace(" (distilled RF)", "") for o in order}
     fig = go.Figure()
     for o in order:
-        v = p[p.features == o]
-        fig.add_trace(go.Box(y=v.AUROC, name=o, boxpoints="all", jitter=.4, pointpos=0, marker_color=colmap[o],
-                             line_color=colmap[o], fillcolor="rgba(0,0,0,0)", text=v.subject, showlegend=False))
-    fig.add_hline(y=.5, line_dash="dot", annotation_text="chance")
-    fig.update_layout(yaxis_title="AUROC per held-out subject (LOSO)", yaxis_range=[0, 1.03], height=480)
-    st.plotly_chart(fig, width="stretch")
-    st.dataframe(s[["features", "AUROC", "AUROC_CI_low", "AUROC_CI_high", "PR_AUC", "BalAcc",
-                    "worst_subject_AUROC"]].round(3).rename(columns={
-                        "features": "Feature set", "AUROC_CI_low": "95% CI low", "AUROC_CI_high": "95% CI high",
-                        "PR_AUC": "PR-AUC", "BalAcc": "Balanced acc.", "worst_subject_AUROC": "Worst subject"}),
-                 hide_index=True, width="stretch")
-    st.subheader("Is chest better than wrist? (Wilcoxon signed-rank over 15 subjects)")
-    st.dataframe(tests[(tests.normalisation == norm) & (tests.model == model)].drop(columns=["normalisation", "model"])
-                 .round(4), hide_index=True, width="stretch")
-    st.caption("Motion alone reaches only about 0.65, so the wrist is not simply detecting movement; "
-               "but its HRV values are physiologically implausible during stress, so its score rests on EDA, "
-               "temperature and artifact patterns rather than on heart physiology.")
-
-# ------------------------------------------------------------------ feature explorer
-with tab_feat:
-    cols = [c for c in feat.columns if c.startswith(("chest_", "wrist_")) and not c.endswith("badbeat_frac")]
-    fsel = st.selectbox("Feature", cols, index=cols.index("chest_ecg_RMSSD"))
-    c1, c2 = st.columns(2)
-    fig = px.box(feat, x="Condition", y=fsel, color="Condition", points="outliers",
-                 color_discrete_map={"Baseline": BLUE, "Stress": RED})
+        v = h1per[h1per.config == o]
+        fig.add_trace(go.Box(x=v.AUROC, name=short[o], boxpoints="all", jitter=.4, pointpos=0, orientation="h",
+                             marker_color=GREEN if o.startswith("FINAL") else BLUE,
+                             fillcolor="rgba(0,0,0,0)", showlegend=False, text=v.subject,
+                             hovertemplate="%{text}: %{x:.3f}<extra></extra>"))
+    fig.update_layout(**PLOT, height=420, xaxis=dict(title="AUROC per unseen person", range=[.25, 1.02]),
+                      yaxis=dict(autorange="reversed"))
     c1.plotly_chart(fig, width="stretch")
-    g = feat.groupby(["subject", "Condition"])[fsel].mean().reset_index()
-    fig = px.line(g, x="Condition", y=fsel, color="subject", markers=True)
-    fig.update_layout(showlegend=False)
-    c2.plotly_chart(fig, width="stretch")
-    c2.caption("Each line is one subject's mean, baseline to stress.")
-
-# ------------------------------------------------------------------ try it
-with tab_try:
-    st.markdown("Upload a chest ECG recording (optionally with respiration). The app extracts the same 60 s "
-                "features, calibrates them on the first minutes (which must be a calm rest period), and applies "
-                "a logistic-regression model trained on all 15 WESAD subjects. **Research demo, not a medical device.**")
-    src = st.radio("Data", ["Simulated demo recording", "Upload CSV"], horizontal=True)
-    phases = None
-    ecg = resp = None
-    if src == "Simulated demo recording":
-        seed = st.number_input("Random seed", 0, 99, 0)
-        ecg, resp, fs, phases = demo_recording(int(seed))
-        fs_resp = fs
-        st.caption("Simulated: 8 min rest, 2 min anticipation, 8 min stress (faster heart and breathing, "
-                   "lower variability), 4 min recovery.")
-    else:
-        up = st.file_uploader("CSV with an ECG column (and optionally a respiration column)", type=["csv", "txt"])
-        fs = st.number_input("Sampling rate (Hz)", 50, 2000, 130,
-                             help="Polar H10 ECG = 130 Hz, WESAD RespiBAN = 700 Hz")
-        if up is not None:
-            raw = pd.read_csv(up)
-            num = raw.select_dtypes("number").columns.tolist()
-            ecol = st.selectbox("ECG column", num)
-            rcol = st.selectbox("Respiration column (optional)", ["(none)"] + num)
-            ecg = raw[ecol].values
-            resp = None if rcol == "(none)" else raw[rcol].values
-            fs_resp = fs
-    use_resp = st.checkbox("Also use respiration (model trained on WESAD chest belt; simulated breathing lacks the "
-                           "speech-related amplitude changes, so keep this off for the demo)",
-                           value=(src != "Simulated demo recording"))
-    calib_min = st.slider("Calibration period: first N minutes are calm rest", 2, 10, 5)
-    if ecg is not None and st.button("Analyse", type="primary"):
-        with st.spinner("Detecting heartbeats and breaths..."):
-            df, bt = window_features(ecg, fs, resp, fs_resp if resp is not None else None)
-        mname = "ecg_resp" if (resp is not None and use_resp) else "ecg"
-        mdl = models()[mname]
-        z = calibrate(df, mdl["features"], calib_min * 60)
-        df["p_stress"] = mdl["model"].predict_proba(z.values)[:, 1]
-        df["minute"] = (df.t + WIN / 2) / 60
-        df.loc[df.t + WIN <= calib_min * 60, "p_stress"] = np.nan
-        fig = go.Figure()
-        if phases is not None:
-            ph = pd.Series(phases)
-            starts = ph.ne(ph.shift()).cumsum()
-            for _, seg in ph.groupby(starts):
-                fig.add_vrect(x0=seg.index[0] / 60, x1=(seg.index[-1] + 1) / 60, opacity=.08,
-                              fillcolor=RED if seg.iloc[0] == "Stress" else GREY, line_width=0,
-                              annotation_text=seg.iloc[0], annotation_position="top left")
-        fig.add_vrect(x0=0, x1=calib_min, fillcolor=BLUE, opacity=.1, line_width=0,
-                      annotation_text="calibration", annotation_position="bottom left")
-        fig.add_trace(go.Scatter(x=df.minute, y=df.p_stress, mode="lines", line=dict(color=RED, width=3),
-                                 name="P(stress)"))
-        fig.add_hline(y=.5, line_dash="dot")
-        fig.update_layout(yaxis_range=[0, 1], yaxis_title="Stress probability", xaxis_title="Minutes", height=380)
-        st.plotly_chart(fig, width="stretch")
-        c1, c2 = st.columns(2)
-        f2 = px.line(df, x="minute", y="chest_ecg_HR", labels={"chest_ecg_HR": "Heart rate (bpm)"})
-        f2.update_traces(line_color=BLUE)
-        c1.plotly_chart(f2, width="stretch")
-        f3 = px.line(df, x="minute", y="chest_ecg_RMSSD", labels={"chest_ecg_RMSSD": "RMSSD (ms)"})
-        f3.update_traces(line_color=PURPLE)
-        c2.plotly_chart(f3, width="stretch")
-        st.download_button("Download window features (CSV)", df.to_csv(index=False), "stress_windows.csv")
-
-# ------------------------------------------------------------------ methods
-with tab_about:
-    st.markdown("""
-**Data.** WESAD (Schmidt et al., 2018): 15 subjects, chest RespiBAN (ECG, respiration, EDA, temperature,
-accelerometer at 700 Hz) and wrist Empatica E4 (PPG 64 Hz, EDA 4 Hz, temperature 4 Hz, accelerometer 32 Hz).
-Binary task: baseline (about 20 min) vs Trier Social Stress Test (about 10 min).
-
-**Processing (NeuroKit2).** ECG cleaned and R-peaks detected with artifact correction; wrist PPG peaks detected;
-RR intervals outside 300 to 2000 ms rejected. Respiration resampled to 50 Hz for rate and amplitude.
-EDA low-pass filtered at 1 Hz and split into tonic and phasic parts. 60 s windows with a 10 s step.
-
-**Features.** HRV (HR, RMSSD, SDNN, pNN50), respiration (rate, amplitude and their variability), EDA (tonic level and
-slope, phasic SD, SCR count), temperature (mean, slope), accelerometer magnitude SD.
-
-**Validation.** Leave-One-Subject-Out. "Calibrated" z-scores each person using the first 5 min of their own
-baseline; those windows are excluded from testing. Metrics: AUROC, PR-AUC, balanced accuracy per held-out subject,
-95% bootstrap CI over subjects, Wilcoxon signed-rank for chest vs wrist.
-
-**Limitations.** 15 subjects; stress always follows baseline in the protocol, so slow drift can help any model;
-labels are protocol blocks, not moment-by-moment anxiety; wrist PPG used default peak detection.
-
-**References.** Schmidt P. et al., *Introducing WESAD*, ICMI 2018 ·
-Makowski D. et al., *NeuroKit2*, Behavior Research Methods 2021 ·
-Prajod & André, *On the Generalizability of ECG-based Stress Detection Models*, 2022.
+    c2.dataframe(h1[["config", "AUROC", "PR_AUC", "worst_person", "false_alarm_other_calm"]].round(3).rename(
+        columns={"config": "Setup", "PR_AUC": "PR-AUC", "worst_person": "Worst person",
+                 "false_alarm_other_calm": "False alarms when relaxed"}), hide_index=True, width="stretch")
+    hd = h1.set_index("config")
+    c2.markdown(f"""
+- **Wrist-only detection works:** AUROC up to {h1.AUROC.max():.2f} on unseen people. **H1 supported.**
+- **Personal normalisation vs none (same RF):** +{t.loc[('Naive wrist + personal normalisation, RF','Naive wrist, no normalisation, RF'),'mean_diff']:.3f} AUROC and the worst person improves 0.67 → 0.93, but p = {p_norm:.2f} with 15 people, so **H0₁ is not rejected** for this comparison.
+- **Cleaned + normalised RF vs mid-term LogReg baseline:** better for 10 of 15 people, p = {p_lr:.3f}, so **H0₁ is rejected**.
+- **Everyday trade-off:** absolute sweat and temperature levels drift over hours, which raised false alarms during relaxing activities to {hd.loc['Cleaned wrist + normalisation, RF','false_alarm_other_calm']*100:.0f}%. The app's final model drops them: AUROC {hd.loc['FINAL: cleaned, drift-robust, normalised RF','AUROC']:.2f}, false alarms {hd.loc['FINAL: cleaned, drift-robust, normalised RF','false_alarm_other_calm']*100:.1f}%.
+- Distilling a chest-HR teacher into the wrist model hurt (AUROC 0.91), so the chest is used for reliability instead.
 """)
+
+    st.markdown('<div class="h">H2 · Predicting stress onset 1–5 minutes ahead</div>', unsafe_allow_html=True)
+    c1, c2 = st.columns([1.2, 1], gap="large")
+    fig = go.Figure()
+    for col, nm, cc in (("AUROC", "AUROC", PURPLE), ("PR_AUC", "PR-AUC", BLUE)):
+        fig.add_trace(go.Bar(y=h2.model, x=h2[col], name=nm, orientation="h", marker_color=cc,
+                             text=h2[col].round(2), textposition="outside"))
+    fig.update_layout(**PLOT, barmode="group", height=360, xaxis_range=[0, 1.1], yaxis=dict(autorange="reversed"),
+                      legend=dict(orientation="h", y=1.12))
+    c1.plotly_chart(fig, width="stretch")
+    c2.dataframe(h2.round(3).rename(columns={"model": "Model", "PR_AUC": "PR-AUC", "Brier": "Brier score"}),
+                 hide_index=True, width="stretch")
+    c2.markdown(f"""
+- Uses only data up to time t, on windows where the person is **not yet stressed**.
+- Beats persistence ({h2.AUROC.iloc[2]:.2f}) and chance (0.50): **H0₂ rejected.** Brier {h2.Brier.iloc[0]:.3f} vs {h2.Brier.iloc[3]:.3f} for the base rate.
+- Early warning in **{int(summ['detected_onsets'])} of 15** people, median lead **{summ['lead_time_median_min']:.1f} min**; false alarms far from onset ≤ 9% of minutes.
+""")
+    f = go.Figure(go.Bar(x=lead.subject, y=lead.lead_time_min, marker_color=[GREEN if v > 0 else GREY for v in lead.lead_time_min],
+                         text=lead.lead_time_min.round(1), textposition="outside"))
+    f.update_layout(**PLOT, height=280, title="Warning lead time before stress onset, per person (minutes)",
+                    yaxis_title="minutes")
+    st.plotly_chart(f, width="stretch")
+    st.caption("Caveat: in WESAD the minutes before the stress test include instructions and preparation, so part "
+               "of the early signal is anticipation. With only 15 onsets these results are promising but preliminary.")
+
+# ======================================================================= METHODS
+else:
+    st.markdown('<div class="title">📄 Methods</div>', unsafe_allow_html=True)
+    c1, c2 = st.columns(2, gap="large")
+    c1.markdown(card("🗂️", "Data", "WESAD (Schmidt et al., 2018): 15 adults wearing a wrist Empatica E4 (pulse 64 Hz, "
+                     "skin conductance 4 Hz, temperature 4 Hz, motion 32 Hz) and a chest RespiBAN (ECG 700 Hz). "
+                     "Full ~90–115 min sessions incl. a Trier Social Stress Test."), unsafe_allow_html=True)
+    c2.markdown(card("🧹", "Noise handling", "Pulse peaks (NeuroKit2) → robust beat intervals (±20% of the minute's "
+                     "median) → reliability model trained on |wrist − chest ECG| < 5 bpm → unreliable minutes held at "
+                     "the personal baseline; minutes with motion > 0.1 g not scored. Skin conductance split into "
+                     "tonic/phasic."), unsafe_allow_html=True)
+    st.write("")
+    c1, c2 = st.columns(2, gap="large")
+    c1.markdown(card("🧠", "Models", "60 s windows, 10 s step. Features: heart rate, its variability and trend, skin "
+                     "conductance level/slope/responses, temperature level/slope, motion. Personal z-scores against the "
+                     "person's calm reference. Detection: random forest (LogReg baseline). Onset: random forest on "
+                     "current values plus 1- and 3-minute changes (past data only)."), unsafe_allow_html=True)
+    c2.markdown(card("🧪", "Validation", "Leave-One-Subject-Out throughout (models never see the test person). "
+                     "Calibration windows excluded from testing. Metrics: AUROC, PR-AUC, Brier score, lead time; "
+                     "baselines: no normalisation, logistic regression, persistence, chance; Wilcoxon signed-rank."),
+                 unsafe_allow_html=True)
+    st.write("")
+    st.markdown("""<div class="note"><b>Limitations.</b> 15 people in a lab; one stress onset each; stress always
+    follows baseline; chest ECG only available in the baseline and stress blocks; the sample file is simulated;
+    validation on free-living data (e.g. a 24-hour wrist dataset) is the next step. Not a medical device.</div>""",
+                unsafe_allow_html=True)
+    st.markdown("**References** · Schmidt et al., *Introducing WESAD*, ICMI 2018 · Makowski et al., *NeuroKit2*, "
+                "2021 · Kirschbaum et al., *The Trier Social Stress Test*, 1993.")
