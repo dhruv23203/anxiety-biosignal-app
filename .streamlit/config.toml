@@ -1,3 +1,4 @@
 [theme]
 base = "light"
-primaryColor = "#E45756"
+primaryColor = "#C7502F"
+font = "sans serif"

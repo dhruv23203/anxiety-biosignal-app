@@ -1,4 +1,5 @@
 import os
+import re
 import joblib
 import numpy as np
 import pandas as pd
@@ -10,16 +11,16 @@ from watch_infer import load_upload, run
 st.set_page_config(page_title="StressSense · everyday stress early warning", page_icon=":material/watch:", layout="wide",
                    initial_sidebar_state="auto")
 
-BLUE, RED, GREY, PURPLE, GREEN, AMBER, INK = "#3B6FD8", "#E5484D", "#9AA4B2", "#8E4EC6", "#30A46C", "#F5A524", "#0F172A"
+BLUE, RED, GREY, PURPLE, GREEN, AMBER, INK = "#3E6A8A", "#D2553A", "#A79F94", "#8A5A86", "#4C8A5F", "#D99A2B", "#23201B"
 PLOT = dict(template="plotly_white", font=dict(family="Inter, sans-serif", size=13), margin=dict(l=10, r=10, t=36, b=10))
 
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap');
+html, body, [class*="css"], .stApp, .stApp p, .stApp button, .stApp input { font-family: 'DM Sans', sans-serif; }
 .block-container { padding-top: 4.6rem; max-width: 1280px; }
-section[data-testid="stSidebar"] { background: #0F172A; }
-section[data-testid="stSidebar"] * { color: #E2E8F0 !important; }
+section[data-testid="stSidebar"] { background: var(--side); border-right: 1px solid var(--border); }
+section[data-testid="stSidebar"] * { color: var(--ink); }
 .hero { background: linear-gradient(120deg,#0F172A 0%,#1E3A8A 60%,#E5484D 140%); border-radius: 22px;
         padding: 36px 40px; color: white; margin-bottom: 22px; }
 .hero h1 { font-size: 2.35rem; font-weight: 800; margin: 0 0 8px 0; color: white; line-height: 1.15; }
@@ -36,7 +37,7 @@ section[data-testid="stSidebar"] * { color: #E2E8F0 !important; }
        box-shadow: 0 1px 3px rgba(15,23,42,.06); height: 100%; }
 .kpi .v { font-size: 1.85rem; font-weight: 800; line-height: 1.1; }
 .kpi .l { color: var(--muted); font-size: .84rem; margin-top: 4px; }
-.kpi .s { color: #94A3B8; font-size: .76rem; margin-top: 2px; }
+.kpi .s { color: var(--muted); font-size: .76rem; margin-top: 2px; }
 .status { border-radius: 16px; padding: 16px 18px; color: white; height: 100%; }
 .status .v { font-size: 1.7rem; font-weight: 800; }
 .status .l { opacity: .9; font-size: .85rem; }
@@ -47,7 +48,7 @@ section[data-testid="stSidebar"] * { color: #E2E8F0 !important; }
 .box { padding: 12px 14px; border-radius: 12px; background:var(--soft); font-weight:600; font-size:.9rem; color:var(--ink); }
 .box.blue { background:var(--tblue); } .box.red { background:var(--tred); } .box.green { background:var(--tgreen); }
 .box small { display:block; font-weight:400; color:var(--muted); font-size:.78rem; }
-.arr { color:#94A3B8; font-size:1.3rem; }
+.arr { color:var(--muted); font-size:1.3rem; }
 .verdict { display:inline-block; padding: 3px 10px; border-radius: 99px; font-size: .8rem; font-weight: 700; }
 .note { background:var(--soft); border-left: 4px solid #3B6FD8; padding: 10px 14px; border-radius: 8px;
         color:var(--ink2); font-size:.9rem; }
@@ -62,7 +63,7 @@ section[data-testid="stSidebar"] * { color: #E2E8F0 !important; }
 .lrow { font-size:.8rem; letter-spacing:.5px; } .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; }
 .lbig { font-size:2rem; font-weight:800; margin:4px 0 10px 0; }
 .track { display:flex; align-items:center; margin: 4px 0 12px 0; }
-.stop { font-size:.72rem; color:#94A3B8; border:2px solid #CBD5E1; border-radius:99px; padding:3px 9px; white-space:nowrap; }
+.stop { font-size:.72rem; color:var(--muted); border:2px solid #CBD5E1; border-radius:99px; padding:3px 9px; white-space:nowrap; }
 .stop.on { color:white; background:#30A46C; border-color:#30A46C; } .stop.warn { background:#E5484D; border-color:#E5484D; }
 .line { flex:1; height:2px; background:#CBD5E1; min-width:8px; }
 .muted { color:var(--muted); font-size:.85rem; }
@@ -123,6 +124,68 @@ section[data-testid="stSidebar"] [role="radiogroup"] label:hover { background: r
 section[data-testid="stSidebar"] [role="radiogroup"] label[data-selected="true"] { background: rgba(229,72,77,.18);
       box-shadow: inset 3px 0 0 #E5484D; }
 section[data-testid="stSidebar"] [role="radiogroup"] label p { font-size: .95rem; font-weight: 600; }
+
+/* ---------- identity layer ---------- */
+.title, .h, .hero h1, .card h3, .kpi .v, .lbig, .etabig, .brand, .tile .tn, .q, .wk .n { font-family: 'Fraunces', Georgia, serif !important; letter-spacing: -.01em; }
+.title { font-size: 1.9rem; font-weight: 600; } .h { font-size: 1.3rem; font-weight: 600; margin-top: 26px; }
+.sub { font-size: 1rem; }
+.hi { background: transparent !important; width:auto !important; height:auto !important; margin-right:10px; color: var(--accent); }
+.hero { background: var(--card) !important; color: var(--ink) !important; border: 1px solid var(--border); border-radius: 6px 28px 6px 28px;
+        padding: 40px 44px 34px 44px; position: relative; overflow: hidden; }
+.hero h1 { color: var(--ink) !important; font-size: 2.7rem; font-weight: 600; max-width: 820px; }
+.hero h1 em { color: var(--accent); font-style: italic; }
+.hero p { color: var(--muted) !important; opacity: 1; font-size: 1.08rem; }
+.hero .kick { font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: 14px; }
+.hero .pulse { position:absolute; right:-10px; bottom:8px; width: 420px; opacity:.9; }
+.card { border-radius: 14px; box-shadow: none; }
+.card .icon { background: transparent; border: 1px solid var(--border); border-radius: 50%; }
+.kpi { box-shadow: none; border-radius: 0; border: none; border-top: 2px solid var(--ink); background: transparent; padding: 12px 4px 6px 4px; }
+.kpi .v { font-weight: 600; font-size: 2.1rem; }
+.card:hover, .kpi:hover { transform: none; box-shadow: none; }
+.live { box-shadow: none; border-radius: 14px; }
+.eta { border-radius: 14px; }
+.breath-wrap { background: var(--soft) !important; border: 1px solid var(--border); border-radius: 14px; }
+.breath { background: radial-gradient(circle at 35% 35%, #F2B8A2, var(--accent)) !important; box-shadow: 0 0 0 14px rgba(210,85,58,.10), 0 0 0 30px rgba(210,85,58,.05) !important; }
+.bt { color: var(--ink) !important; font-family: 'Fraunces', serif; font-style: italic; font-size: 1.05rem; }
+.etabig { color: var(--green) !important; font-weight: 600; }
+.steps .s.on { background: rgba(76,138,95,.16); color: var(--green); }
+.swipe { background: var(--card) !important; border: 1px dashed var(--accent); border-radius: 14px; }
+.swipe .q { font-size: 1.45rem; font-weight: 600; color: var(--ink); }
+.tile { border-radius: 14px; box-shadow: none !important; min-height: 140px; }
+.tile:hover { transform: rotate(-.6deg) translateY(-2px); }
+.tile .ti, .tile .dur { background: rgba(255,255,255,.2); }
+.tile .tn { font-size: 1.15rem; font-weight: 600; }
+.story { min-width: 84px; }
+.ring { background: conic-gradient(var(--rc) calc(var(--p) * 1%), var(--border) 0) !important; padding: 5px !important; }
+.ring .inner { background: var(--bg) !important; border: 0 !important; color: var(--ink) !important; }
+.sl { color: var(--ink) !important; } .sv { color: var(--muted) !important; }
+.stop.on { background: var(--green) !important; border-color: var(--green) !important; }
+.stop.warn { background: var(--accent) !important; border-color: var(--accent) !important; }
+.status { border-radius: 14px; }
+.brand { font-weight: 600; font-size: 1.5rem; }
+.brand .logo { background: var(--accent) !important; border-radius: 50% 50% 50% 8px !important; }
+section[data-testid="stSidebar"] [role="radiogroup"] label[data-selected="true"] { background: var(--card) !important;
+        box-shadow: inset 3px 0 0 var(--accent) !important; }
+section[data-testid="stSidebar"] [role="radiogroup"] label:hover { background: var(--soft) !important; }
+section[data-testid="stSidebar"] [data-testid="stCaptionContainer"] * { color: var(--muted) !important; }
+.chat { display:flex; flex-direction:column; gap:8px; padding: 4px 2px; }
+.chat-head { display:flex; align-items:center; gap:10px; padding: 4px 2px 10px 2px; border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+.chat-head .av { width:36px; height:36px; border-radius:50%; background: var(--green); display:flex; align-items:center; justify-content:center; }
+.chat-head b { display:block; color: var(--ink); } .chat-head small { color: var(--green); }
+.bub { max-width: 82%; padding: 8px 12px 6px 12px; border-radius: 12px; font-size: .93rem; line-height: 1.45; color: var(--ink); position: relative; }
+.bub.me { align-self: flex-end; background: var(--mine); border-top-right-radius: 3px; }
+.bub.bot { align-self: flex-start; background: var(--soft); border-top-left-radius: 3px; }
+.bub .t { display:block; text-align:right; font-size: .68rem; color: var(--muted); margin-top: 2px; }
+.bub .t svg { vertical-align: -2px; margin-left: 2px; }
+.wk { display:flex; gap:10px; margin: 6px 0 4px 0; }
+.wk .d { text-align:center; } .wk .c { width:34px; height:34px; border-radius:50%; border: 1.5px solid var(--border); display:flex;
+        align-items:center; justify-content:center; font-size:.8rem; color: var(--muted); }
+.wk .c.on { background: var(--accent); border-color: var(--accent); color: white; font-weight: 700; }
+.wk .c.today { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+.wk .l { font-size: .7rem; color: var(--muted); margin-top: 3px; }
+.badge { display:inline-block; font-size:.68rem; font-weight:700; padding:2px 8px; border-radius:99px; background: #F5D9A8; color:#6B4A0F; margin-left:6px; }
+@media (max-width:640px){ .title{font-size:1.5rem;} .hero h1{font-size:1.7rem;} .hero .pulse{display:none;} .h{font-size:1.15rem;} }
+.alertbar { border: 1px solid var(--accent); background: rgba(210,85,58,.08); border-radius: 10px; padding: 10px 14px; color: var(--ink); margin: 8px 0; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -194,7 +257,7 @@ def analyse_upload(_files, key, ref_mode, ref_min):
 
 def kpi(v, label, color=None, small=""):
     color = color or INK
-    return f'<div class="kpi"><div class="v" style="color:{color}">{v}</div><div class="l">{label}</div>' \
+    return f'<div class="kpi" style="border-top-color:{color}"><div class="v" style="color:{color}">{v}</div><div class="l">{label}</div>' \
            f'<div class="s">{small}</div></div>'
 
 
@@ -212,7 +275,7 @@ replays, noisefix, h1, h1per, h1tests, h2, lead, summ = tables()
 nf = noisefix.set_index(["method", "condition"])
 
 with st.sidebar:
-    st.markdown(f'<div class="brand"><span class="logo">{svg("activity", 20, "white", 2.4)}</span>StressSense</div>',
+    st.markdown(f'<div class="brand"><span class="logo">{svg("heart", 18, "white", 2.2)}</span>StressSense</div>',
                 unsafe_allow_html=True)
     st.caption("Everyday stress early-warning from a smartwatch · Group 26 · IIIT Delhi")
     NAV = {"Overview": "home", "Today": "today", "Check my stress now": "monitor_heart", "My stress timeline": "timeline",
@@ -231,17 +294,17 @@ with st.sidebar:
                "Research prototype, not a medical device.")
 
 DARK = st.session_state.dark
-INK = "#E2E8F0" if DARK else "#0F172A"
+INK = "#EEE7DA" if DARK else "#23201B"
 PLOT = dict(template="plotly_dark" if DARK else "plotly_white", paper_bgcolor="rgba(0,0,0,0)",
-            plot_bgcolor="#111827" if DARK else "white",
-            font=dict(family="Inter, sans-serif", size=13, color=INK), margin=dict(l=10, r=10, t=36, b=10))
-V = (dict(bg="#0B1120", card="#111827", border="#1F2937", ink="#E2E8F0", ink2="#CBD5E1", muted="#94A3B8",
-          soft="#1E293B", chip="rgba(99,140,255,.16)", accent="#8FB0FF", hdr="rgba(11,17,32,.82)",
-          swipe="linear-gradient(135deg,#3B1D2B,#1E2A4F)", tblue="#1E2A4F", tred="#3B1D22", tgreen="#14301F")
+            plot_bgcolor="#1E1B16" if DARK else "#FFFDF9",
+            font=dict(family="DM Sans, sans-serif", size=13, color=INK), margin=dict(l=10, r=10, t=36, b=10))
+V = (dict(bg="#15130F", card="#1E1B16", border="#342F27", ink="#EEE7DA", ink2="#D6CDBE", muted="#A39888",
+          soft="#26221C", chip="rgba(240,138,106,.14)", accent="#EE8662", hdr="rgba(21,19,15,.85)", side="#100E0B",
+          swipe="#1E1B16", tblue="#1F2A33", tred="#3A221B", tgreen="#1D2B21", green="#7FB98F", mine="#3A2A22")
      if DARK else
-     dict(bg="#F7F8FB", card="#FFFFFF", border="#E5E7EB", ink="#0F172A", ink2="#334155", muted="#64748B",
-          soft="#F1F5F9", chip="#EEF2FF", accent="#3B6FD8", hdr="rgba(247,248,251,.85)",
-          swipe="linear-gradient(135deg,#FFE4E6,#E0E7FF)", tblue="#E0E9FF", tred="#FFE4E4", tgreen="#DCF5E7"))
+     dict(bg="#F7F3EC", card="#FFFDF9", border="#E6DDCF", ink="#23201B", ink2="#3D3730", muted="#7A7064",
+          soft="#EFE8DC", chip="#F6E3DA", accent="#C7502F", hdr="rgba(247,243,236,.88)", side="#EFE8DC",
+          swipe="#FFFDF9", tblue="#E4ECF1", tred="#F7E1D9", tgreen="#E2EEE4", green="#3F7A51", mine="#F6DCCF"))
 css = ":root{" + "".join(f"--{k}:{v};" for k, v in V.items()) + "}"
 css += """
 .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] { background: var(--bg); color: var(--ink); }
@@ -251,7 +314,7 @@ header[data-testid="stHeader"] { background: var(--hdr); backdrop-filter: blur(1
 [data-testid="stMain"] [data-testid="stWidgetLabel"] p, [data-testid="stMain"] h1, [data-testid="stMain"] h2,
 [data-testid="stMain"] h3, [data-testid="stMain"] li { color: var(--ink); }
 [data-testid="stMain"] [data-testid="stCaptionContainer"], [data-testid="stMain"] small { color: var(--muted) !important; }
-[data-testid="stMain"] .hero, [data-testid="stMain"] .hero *, [data-testid="stMain"] .tile *,
+[data-testid="stMain"] .tile *,
 [data-testid="stMain"] .status * { color: white; }
 [data-testid="stMain"] .bt { color: #E2E8F0; }
 [data-baseweb="input"], [data-baseweb="input"] > div, [data-baseweb="select"] > div, [data-baseweb="textarea"],
@@ -260,7 +323,7 @@ header[data-testid="stHeader"] { background: var(--hdr); backdrop-filter: blur(1
 [data-testid="stNumberInputStepDown"], [data-testid="stNumberInputStepUp"] { background: var(--soft); color: var(--ink); }
 button[data-testid="stBaseButton-secondary"], button[data-testid="stBaseButton-secondaryFormSubmit"] {
         background: var(--card); color: var(--ink); border: 1px solid var(--border); }
-button[data-testid="stBaseButton-secondary"]:hover { border-color: #E5484D; color: #E5484D; }
+button[data-testid="stBaseButton-secondary"]:hover { border-color: var(--accent); color: var(--accent); }
 button[data-testid="stBaseButton-pills"], button[data-testid="stBaseButton-segmented_control"] {
         background: var(--card); color: var(--ink); border-color: var(--border); }
 [data-testid="stExpander"] details, [data-testid="stForm"], [data-testid="stChatMessage"],
@@ -273,14 +336,17 @@ button[data-testid="stBaseButton-pills"], button[data-testid="stBaseButton-segme
 hr { border-color: var(--border); }
 [data-testid="stButtonGroup"] button { background: var(--card); color: var(--ink); border-color: var(--border); }
 [data-testid="stButtonGroup"] button p { color: var(--ink); }
-[data-testid="stButtonGroup"] button[aria-checked="true"] { background: rgba(229,72,77,.14); border-color: #E5484D; }
-[data-testid="stButtonGroup"] button[aria-checked="true"] p { color: #E5484D; font-weight: 600; }
+[data-testid="stButtonGroup"] button[aria-checked="true"] { background: var(--chip); border-color: var(--accent); }
+[data-testid="stButtonGroup"] button[aria-checked="true"] p { color: var(--accent); font-weight: 600; }
 [data-testid="stFeedbackButton"] { color: var(--muted); }
 [data-testid="stFeedbackButton"]:hover, [data-testid="stFeedbackButton"][aria-checked="true"] { color: #F5A524; }
 [data-testid="stAlertContainer"] p, [data-testid="stAlertContainer"] li { color: var(--ink); }
 [data-baseweb="popover"] ul, [data-baseweb="popover"] li, [data-baseweb="menu"] { background: var(--card); color: var(--ink); }
 [data-baseweb="popover"] li:hover { background: var(--soft); }
 [data-baseweb="select"] span, [data-baseweb="select"] div { color: var(--ink); }
+[data-testid="stPopover"] button, [data-testid="stPopoverButton"] { background: var(--card) !important; color: var(--ink) !important; border-color: var(--border) !important; }
+[data-testid="stPopover"] button * { color: var(--ink) !important; }
+[data-testid="stPopoverBody"] { background: var(--card) !important; color: var(--ink); border-color: var(--border) !important; }
 [data-testid="stToast"] { background: var(--card); color: var(--ink); border: 1px solid var(--border); }
 [data-testid="stSliderTickBarMin"], [data-testid="stSliderTickBarMax"], [data-testid="stSliderThumbValue"] { color: var(--muted); }
 [data-testid="stCheckbox"] p, [data-testid="stRadio"] p { color: var(--ink); }
@@ -300,11 +366,12 @@ st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
 
 # ======================================================================= OVERVIEW
 if page.endswith("Overview"):
-    st.markdown(f"""<div class="hero"><span class="pill">COMPUTING FOR MEDICINE · GROUP 26</span>
-    <h1>Know stress is coming, a few minutes before it hits.</h1>
-    <p>StressSense reads an everyday wrist device (pulse, skin conductance, skin temperature, motion), cleans the
-    noisy signal, and gives a minute-by-minute stress level plus an early warning of stress onset.
-    No chest strap needed by the user.</p></div>""", unsafe_allow_html=True)
+    st.markdown(f"""<div class="hero"><div class="kick">Computing for Medicine · Group 26</div>
+    <h1>Your watch already knows you're stressed. <em>We just listen a few minutes earlier.</em></h1>
+    <p>StressSense reads the pulse, sweat, skin temperature and movement from an everyday wristband, throws away the
+    minutes it can't trust, and tells you how you're doing compared with your own calm self. No chest strap, no lab.</p>
+    <svg class="pulse" viewBox="0 0 420 70" fill="none"><path d="M0 48 H120 l12 -4 l10 6 l14 -40 l16 62 l12 -34 l10 10 H260 c20 0 26 -14 40 -14 s22 14 40 14 H420"
+    stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/></svg></div>""", unsafe_allow_html=True)
     k = st.columns(4)
     k[0].markdown(kpi(f"{nf.loc[('Naive wrist (mid-term method)','Stress'),'MAE_bpm']:.1f} → "
                       f"{nf.loc[('Robust beats + reliability gate','Stress'),'MAE_bpm']:.1f}",
@@ -364,22 +431,25 @@ elif page.endswith("Today"):
     last_p = (scored.stress.iloc[-1] / 100) if len(scored) else np.nan
     lab, colr = status_of(last_p)
     hour = pd.Timestamp.now(tz="Asia/Kolkata").hour
-    hello = "Good morning" if hour < 12 else ("Good afternoon" if hour < 17 else "Good evening")
+    hello = ("Morning. How did you sleep?" if hour < 12 else ("Afternoon. Hanging in there?" if hour < 17
+             else ("Evening. Time to wind down?" if hour < 22 else "Still up? Let's keep it gentle.")))
     st.markdown(f'<div class="title">{hello}</div>', unsafe_allow_html=True)
-    st.markdown('<div class="sub">Your stress at a glance, quick resets, and a coach. Everything stays in this browser '
-                'session unless you export it.</div>', unsafe_allow_html=True)
+    st.markdown('<div class="sub">One quick check, one small reset. That is usually enough. Nothing here leaves this '
+                'browser unless you export it.</div>', unsafe_allow_html=True)
 
     # ---- stories row
     checks = len(scored); calm_share = (scored.stress < 30).mean() * 100 if checks else 0
-    stories = [("chart", "Today", f"{checks} checks" if checks else "No checks yet"),
-               ("flame", "Streak", f"{min(ss.resets, 7)} resets"),
-               ("smile", "Calm time", f"{calm_share:.0f}%" if checks else "—"),
-               ("bulb", "Tip", "Exhale longer"),
-               ("heart", "Resting HR", f"{ss.get('hr_rest', 68)} bpm"),
-               ("award", "Badges", f"{sum([checks >= 1, checks >= 5, ss.resets >= 1, ss.resets >= 3, len(ss.moods) >= 3])}/5")]
+    nb = sum([checks >= 1, checks >= 5, ss.resets >= 1, ss.resets >= 3, len(ss.moods) >= 3])
+    stories = [("chart", "Checks", f"{checks} of 3" if checks < 3 else "Goal met", min(checks / 3, 1) * 100, "#3E6A8A"),
+               ("flame", "Resets", f"{ss.resets} of 2", min(ss.resets / 2, 1) * 100, "#D2553A"),
+               ("smile", "Calm time", f"{calm_share:.0f}%" if checks else "—", calm_share if checks else 0, "#4C8A5F"),
+               ("pen", "Check-ins", f"{len(ss.moods)} of 3", min(len(ss.moods) / 3, 1) * 100, "#8A5A86"),
+               ("heart", "Resting HR", f"{ss.get('hr_rest', 68)} bpm", 100 if "hr_rest" in ss else 0, "#D99A2B"),
+               ("award", "Badges", f"{nb} of 5", nb * 20, "#7A7064")]
     st.markdown('<div class="stories">' + "".join(
-        f'<div class="story"><div class="ring"><div class="inner">{svg(i, 28)}</div></div><div class="sl">{t}</div>'
-        f'<div class="sv">{v}</div></div>' for i, t, v in stories) + '</div>', unsafe_allow_html=True)
+        f'<div class="story"><div class="ring" style="--p:{pc:.0f};--rc:{rc}"><div class="inner">{svg(i, 24)}</div></div>'
+        f'<div class="sl">{t}</div><div class="sv">{v}</div></div>' for i, t, v, pc, rc in stories) + '</div>',
+        unsafe_allow_html=True)
 
     top = st.columns([1.25, 1], gap="large")
     # ---- live status (journey-style)
@@ -396,28 +466,34 @@ elif page.endswith("Today"):
           <div class="stop {'on' if ss.resets else ''}">Reset done</div></div>
         <div class="muted">{'Next check suggested in 15 min.' if checks and last_p < .3 else ('Try a 2-minute reset, then re-check.' if checks else 'Start with a quick check.')}</div>
         </div>""", unsafe_allow_html=True)
-        st.button("Check now", icon=":material/monitor_heart:", type="primary", on_click=lambda: ss.update(nav="Check my stress now"))
+        ss.setdefault("alert_at", 50)
+        b1, b2 = st.columns([1, 1.4])
+        b1.button("Check now", icon=":material/monitor_heart:", type="primary", width="stretch",
+                  on_click=lambda: ss.update(nav="Check my stress now"))
+        with b2.popover(f"Alert me above {ss.get('alert_at', 50)}%", icon=":material/notifications:", width="stretch"):
+            st.slider("Warn me when a check comes back above", 30, 90, key="alert_at", step=5, format="%d%%")
+            st.caption("Like a price alert, but for stress. You'll see a banner on the check screen when you cross it.")
     # ---- swipe mood check-in
     with top[1]:
-        st.markdown('<div class="swipe"><div class="muted">QUICK CHECK-IN</div><div class="q">How do you feel right now?</div>'
-                    '<div class="emo">' + svg('smile', 26) + '</div></div>', unsafe_allow_html=True)
+        st.markdown('<div class="swipe"><div class="muted">no wrong answers</div><div class="q">Honestly, how are you right now?</div>'
+                    '<div class="muted">Your answer trains your own baseline over time.</div></div>', unsafe_allow_html=True)
         c = st.columns(3)
         for i, (em, val, mi) in enumerate((("Calm", 2, "sentiment_satisfied"), ("Okay", 5, "sentiment_neutral"),
                                            ("Tense", 8, "sentiment_stressed"))):
             if c[i].button(em, icon=f":material/{mi}:", width="stretch", key=f"mood{i}"):
                 ss.moods.append({"time": pd.Timestamp.now(tz="Asia/Kolkata").strftime("%H:%M"), "feel": val})
-                st.toast("Logged. Thanks for checking in!", icon=":material/check_circle:")
+                st.toast("Noted. Thanks for being honest.", icon=":material/check_circle:")
         if ss.moods:
             st.caption(f"{len(ss.moods)} check-ins today · last: {ss.moods[-1]['time']}")
 
     # ---- reset with ETA tracker
-    st.markdown(hd("timer", "2-minute reset"), unsafe_allow_html=True)
+    st.markdown(hd("timer", "Take two minutes"), unsafe_allow_html=True)
     r1, r2 = st.columns([1, 1.3], gap="large")
     with r1:
         st.markdown("""<div class="breath-wrap"><div class="breath"></div><div class="bt">Breathe in 4 s · out 6 s</div></div>""",
                     unsafe_allow_html=True)
     with r2:
-        st.markdown("""<div class="eta"><div class="muted">YOUR RESET IS ON ITS WAY</div>
+        st.markdown("""<div class="eta"><div class="muted">arriving in</div>
         <div class="etabig">Calmer in ~2 min</div>
         <div class="steps"><span class="s on">① Sit back</span><span class="s on">② Slow breathing ×12</span>
         <span class="s">③ Relax shoulders</span><span class="s">④ Re-check</span></div>
@@ -425,24 +501,26 @@ elif page.endswith("Today"):
         and raise HRV.</div></div>""", unsafe_allow_html=True)
         if st.button("I finished a reset", icon=":material/task_alt:", width="stretch"):
             ss.resets += 1
-            st.toast(f"Nice! {ss.resets} reset(s) today.", icon=":material/local_fire_department:")
+            st.toast(f"That's {ss.resets} today. Your future self says thanks.", icon=":material/local_fire_department:")
 
     # ---- recommendation rows
-    st.markdown(hd("star", 'Picked for you' + (f' · because you are {lab.lower()}' if checks else '')),
+    st.markdown(hd("star", 'Worth a try' + (f', since you\'re {lab.lower()}' if checks else ' tonight')),
                 unsafe_allow_html=True)
-    library = [("Paced breathing", "2 min", "wind", "in 4 s, out 6 s, 12 rounds", "#1E3A8A"),
-               ("Box breathing", "3 min", "activity", "4 in · 4 hold · 4 out · 4 hold", "#0F766E"),
-               ("5-4-3-2-1 grounding", "2 min", "eye", "name 5 things you see, 4 you feel…", "#7C3AED"),
-               ("Muscle release", "5 min", "zap", "tense and release, feet to face", "#B45309"),
-               ("Walk it off", "10 min", "walk", "easy walk, no phone", "#15803D"),
-               ("Cold-water splash", "1 min", "drop", "cool water on face and wrists", "#0369A1"),
-               ("Write it down", "5 min", "pen", "3 lines: what, why, next step", "#BE123C")]
+    library = [("Paced breathing", "2 min", "wind", "in 4 s, out 6 s, 12 rounds", "#3E6A8A"),
+               ("Box breathing", "3 min", "activity", "4 in · 4 hold · 4 out · 4 hold", "#3F7A6B"),
+               ("5-4-3-2-1 grounding", "2 min", "eye", "name 5 things you see, 4 you feel…", "#8A5A86"),
+               ("Muscle release", "5 min", "zap", "tense and release, feet to face", "#B9772A"),
+               ("Walk it off", "10 min", "walk", "easy walk, no phone", "#4C8A5F"),
+               ("Cold-water splash", "1 min", "drop", "cool water on face and wrists", "#4A7E96"),
+               ("Write it down", "5 min", "pen", "3 lines: what, why, next step", "#C7502F")]
     order = library if not checks or last_p < .5 else [library[0], library[5], library[2], library[1]] + library[3:5] + [library[6]]
     cols = st.columns(4) + st.columns(4)
     for c, (name, dur, ic, desc, bg) in zip(cols, order):
-        c.markdown(f'<div class="tile" style="background:linear-gradient(150deg,{bg} 0%,{bg}CC 55%,#0F172A 130%)">'
+        top_pick = ss.ratings and name == max(ss.ratings, key=ss.ratings.get)
+        c.markdown(f'<div class="tile" style="background:{bg}">'
                    f'<div class="ttop"><span class="ti">{svg(ic, 22, "white")}</span><span class="dur">{dur}</span></div>'
-                   f'<div class="tn">{name}</div><div class="td">{desc}</div></div>', unsafe_allow_html=True)
+                   f'<div class="tn">{name}{"<span class=badge>your #1</span>" if top_pick else ""}</div>'
+                   f'<div class="td">{desc}</div></div>', unsafe_allow_html=True)
         r = c.feedback("stars", key=f"rate_{name}")
         if r is not None:
             ss.ratings[name] = r + 1
@@ -453,10 +531,12 @@ elif page.endswith("Today"):
     # ---- coach chat + community tips
     cc1, cc2 = st.columns([1.2, 1], gap="large")
     with cc1:
-        st.markdown(hd("chat", "Coach"), unsafe_allow_html=True)
-        box = st.container(height=330, border=True)
+        st.markdown(hd("chat", "Talk it through"), unsafe_allow_html=True)
+        box = st.container(height=360, border=True)
+        now = lambda: pd.Timestamp.now(tz="Asia/Kolkata").strftime("%H:%M")
         if not ss.chat:
-            ss.chat.append(("assistant", "Hi! I'm your stress coach. Ask me what your score means, or tap a quick reply."))
+            ss.chat.append(("assistant", "Hey. I'm here whenever you need a minute. Ask what your score means, or tap one "
+                            "of the replies below.", now()))
 
         def answer(q):
             ql = q.lower()
@@ -483,11 +563,19 @@ elif page.endswith("Today"):
         typed = st.chat_input("Message your coach…")
         q = typed or quick
         if q:
-            ss.chat.append(("user", q)); ss.chat.append(("assistant", answer(q)))
-        for role, msg in ss.chat[-8:]:
-            box.chat_message(role, avatar=":material/person:" if role == "user" else ":material/spa:").markdown(msg)
+            ss.chat.append(("user", q, now())); ss.chat.append(("assistant", answer(q), now()))
+        tick = ('<svg width="16" height="11" viewBox="0 0 16 11" fill="none" stroke="#4A9FD8" stroke-width="1.6" '
+                'stroke-linecap="round"><path d="M1 6l3 3 6-7M6 9l1 0 6-7"/></svg>')
+        html = (f'<div class="chat-head"><div class="av">{svg("heart", 18, "white")}</div><div><b>Calm coach</b>'
+                f'<small>online · replies instantly</small></div></div><div class="chat">')
+        for m in ss.chat[-10:]:
+            role, msg, t = (m + ("",))[:3] if len(m) == 2 else m
+            msg = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", msg)
+            html += (f'<div class="bub {"me" if role == "user" else "bot"}">{msg}<span class="t">{t}'
+                     f'{tick if role == "user" else ""}</span></div>')
+        box.markdown(html + "</div>", unsafe_allow_html=True)
     with cc2:
-        st.markdown(hd("thumb", "Tips that work · vote"), unsafe_allow_html=True)
+        st.markdown(hd("thumb", "What helped other people"), unsafe_allow_html=True)
         tips = ["Breathe out longer than you breathe in.", "Put the phone face-down for 10 minutes.",
                 "Drink a glass of water before your next task.", "Name the feeling: 'I notice I'm tense'.",
                 "Stand up and roll your shoulders 5 times.", "Plan the next small step, not the whole task."]
@@ -497,10 +585,17 @@ elif page.endswith("Today"):
                 ss.votes[t] = ss.votes.get(t, 0) + 1; st.rerun()
             c[1].markdown(f"<div class='votes'>{ss.votes.get(t, 0)}</div>", unsafe_allow_html=True)
             c[2].markdown(f"<div class='tip'>{t}</div>", unsafe_allow_html=True)
-        st.caption("Votes are yours only, kept in this session.")
+        st.caption("Upvote what works for you. The best ones float to the top.")
 
     # ---- weekly wrap + data
-    st.markdown(hd("calendar", "Your wrap"), unsafe_allow_html=True)
+    st.markdown(hd("calendar", "Your week so far"), unsafe_allow_html=True)
+    today = pd.Timestamp.now(tz="Asia/Kolkata")
+    days = pd.date_range(today.normalize() - pd.Timedelta(days=today.dayofweek), periods=7)
+    active = checks + ss.resets + len(ss.moods) > 0
+    st.markdown('<div class="wk">' + "".join(
+        f'<div class="d"><div class="c {"on" if (d.date() == today.date() and active) else ("today" if d.date() == today.date() else "")}">'
+        f'{d.day}</div><div class="l">{d.strftime("%a")[0]}</div></div>' for d in days) + '</div>', unsafe_allow_html=True)
+    st.caption("Show up once a day and the circle fills in. Streaks are about noticing, not perfection.")
     w = st.columns(4)
     w[0].markdown(kpi(str(checks), "stress checks", BLUE), unsafe_allow_html=True)
     w[1].markdown(kpi(f"{scored.stress.mean():.0f}%" if checks else "—", "average stress level", RED), unsafe_allow_html=True)
@@ -592,6 +687,9 @@ elif page.endswith("Check my stress now"):
                 lab, _ = status_of(p)
                 ss.history.append({"time": ts, "stress": round(p * 100), "early_warning": round(po / .064, 1),
                                    "status": lab, "you_felt": feel, "hr": ss.hr_now})
+                if p * 100 >= ss.get("alert_at", 50):
+                    st.toast(f"Heads up: {p * 100:.0f}% is above your alert level of {ss.get('alert_at', 50)}%.",
+                             icon=":material/notifications_active:")
                 ss.last = {"active": False, "x": x, "p": p, "po": po, "contrib": contrib,
                            "clipped": any(abs(clipped[k] - x[k]) > 1e-9 for k in x)}
         last = ss.get("last")
