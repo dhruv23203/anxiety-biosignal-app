@@ -8,7 +8,7 @@ import streamlit as st
 from watch_infer import load_upload, run
 
 st.set_page_config(page_title="StressSense · everyday stress early warning", page_icon=":material/watch:", layout="wide",
-                   initial_sidebar_state="expanded")
+                   initial_sidebar_state="auto")
 
 BLUE, RED, GREY, PURPLE, GREEN, AMBER, INK = "#3B6FD8", "#E5484D", "#9AA4B2", "#8E4EC6", "#30A46C", "#F5A524", "#0F172A"
 PLOT = dict(template="plotly_white", font=dict(family="Inter, sans-serif", size=13), margin=dict(l=10, r=10, t=36, b=10))
@@ -78,8 +78,16 @@ section[data-testid="stSidebar"] * { color: #E2E8F0 !important; }
 .etabig { font-size:1.6rem; font-weight:800; color:#30A46C; margin:4px 0 10px 0; }
 .steps .s { display:inline-block; font-size:.8rem; padding:4px 10px; border-radius:99px; background:var(--soft); color:var(--muted); margin:0 6px 8px 0; }
 .steps .s.on { background:#DCF5E7; color:#166534; font-weight:700; }
-.tile { border-radius:14px; padding:14px; height:150px; color:white; box-shadow:0 4px 12px rgba(15,23,42,.18); }
-.tile .ti { font-size:1.6rem; } .tile .tn { font-weight:800; margin-top:6px; } .tile .td { font-size:.76rem; opacity:.85; margin-top:4px; }
+.tile { border-radius:16px; padding:16px 18px; min-height:132px; color:white; box-shadow:0 6px 18px rgba(15,23,42,.18);
+        transition: transform .18s ease, box-shadow .18s ease; }
+.tile:hover { transform: translateY(-3px); box-shadow:0 12px 26px rgba(15,23,42,.28); }
+.tile .ttop { display:flex; justify-content:space-between; align-items:center; }
+.tile .ti { width:38px; height:38px; border-radius:11px; background:rgba(255,255,255,.18); display:flex; align-items:center; justify-content:center; }
+.tile .dur { font-size:.72rem; font-weight:700; background:rgba(255,255,255,.2); padding:3px 9px; border-radius:99px; }
+.tile .tn { font-weight:800; font-size:1.02rem; margin-top:12px; line-height:1.25; }
+.tile .td { font-size:.8rem; opacity:.88; margin-top:4px; line-height:1.4; }
+.card, .kpi, .live, .eta { transition: transform .18s ease, box-shadow .18s ease, border-color .18s; }
+.card:hover, .kpi:hover { transform: translateY(-2px); box-shadow:0 10px 24px rgba(15,23,42,.12); border-color: var(--accent); }
 .votes { text-align:center; font-weight:800; padding-top:6px; color:#E5484D; }
 .tip { padding-top:6px; color:var(--ink); }
 .hi { display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:10px;
@@ -89,6 +97,23 @@ section[data-testid="stSidebar"] * { color: #E2E8F0 !important; }
 .brand .logo { width:34px; height:34px; border-radius:10px; display:flex; align-items:center; justify-content:center;
       background: linear-gradient(135deg,#E5484D,#8E4EC6); }
 .note svg { vertical-align:-3px; margin-right:4px; }
+@media (max-width: 640px) {
+  .block-container { padding: 4rem .9rem 2rem .9rem !important; }
+  .hero { padding: 22px 20px; border-radius: 18px; }
+  .hero h1 { font-size: 1.55rem; }
+  .hero p { font-size: .95rem; }
+  .title { font-size: 1.25rem; } .title .hi { width:34px; height:34px; }
+  .h { font-size: 1.02rem; } .hi { width:30px; height:30px; margin-right:8px; }
+  .kpi { padding: 12px 14px; margin-bottom: 8px; } .card { margin-bottom: 8px; } .kpi .v { font-size: 1.45rem; }
+  .card { padding: 16px; }
+  .stories { gap: 12px; } .story { min-width: 70px; } .ring { width: 58px; height: 58px; }
+  .track { overflow-x: auto; padding-bottom: 4px; }
+  .lbig { font-size: 1.55rem; }
+  .breath-wrap { height: 190px; } .eta { height: auto; }
+  .flow { flex-direction: column; align-items: stretch; } .arr { transform: rotate(90deg); text-align:center; }
+  .tile { min-height: 0; }
+  [data-testid="stHorizontalBlock"] { gap: .6rem !important; }
+}
 section[data-testid="stSidebar"] [role="radiogroup"] { gap: 2px; width:100%; }
 section[data-testid="stSidebar"] [data-testid="stRadio"] > div, section[data-testid="stSidebar"] [data-testid="stRadio"] { width:100%; }
 section[data-testid="stSidebar"] [role="radiogroup"] label { width:100%; padding: 9px 12px; border-radius: 10px; margin:0;
@@ -246,6 +271,28 @@ button[data-testid="stBaseButton-pills"], button[data-testid="stBaseButton-segme
 [data-testid="stMetricValue"], [data-testid="stMetricLabel"] { color: var(--ink); }
 [data-testid="stBottom"] > div { background: var(--bg); }
 hr { border-color: var(--border); }
+[data-testid="stButtonGroup"] button { background: var(--card); color: var(--ink); border-color: var(--border); }
+[data-testid="stButtonGroup"] button p { color: var(--ink); }
+[data-testid="stButtonGroup"] button[aria-checked="true"] { background: rgba(229,72,77,.14); border-color: #E5484D; }
+[data-testid="stButtonGroup"] button[aria-checked="true"] p { color: #E5484D; font-weight: 600; }
+[data-testid="stFeedbackButton"] { color: var(--muted); }
+[data-testid="stFeedbackButton"]:hover, [data-testid="stFeedbackButton"][aria-checked="true"] { color: #F5A524; }
+[data-testid="stAlertContainer"] p, [data-testid="stAlertContainer"] li { color: var(--ink); }
+[data-baseweb="popover"] ul, [data-baseweb="popover"] li, [data-baseweb="menu"] { background: var(--card); color: var(--ink); }
+[data-baseweb="popover"] li:hover { background: var(--soft); }
+[data-baseweb="select"] span, [data-baseweb="select"] div { color: var(--ink); }
+[data-testid="stToast"] { background: var(--card); color: var(--ink); border: 1px solid var(--border); }
+[data-testid="stSliderTickBarMin"], [data-testid="stSliderTickBarMax"], [data-testid="stSliderThumbValue"] { color: var(--muted); }
+[data-testid="stCheckbox"] p, [data-testid="stRadio"] p { color: var(--ink); }
+[data-testid="stTooltipIcon"] svg { stroke: var(--muted); }
+.stop { color: var(--muted); border-color: var(--border); } .line { background: var(--border); }
+[data-baseweb="select"] > div > div, [data-baseweb="select"] [role="presentation"] { background: transparent !important; }
+[data-baseweb="select"] svg { fill: var(--ink); color: var(--ink); }
+[data-testid="stChatInputTextArea"] { color: var(--ink) !important; }
+[data-testid="stChatInputTextArea"]::placeholder, input::placeholder, textarea::placeholder { color: var(--muted) !important; opacity: 1; }
+[data-testid="stChatInputSubmitButton"] { color: var(--ink); }
+[data-testid="stExpandSidebarButton"], [data-testid="stExpandSidebarButton"] *, [data-testid="stToolbar"] button,
+[data-testid="stToolbar"] button * { color: var(--ink) !important; }
 """
 if DARK:
     css += '[data-testid="stDataFrame"], [data-testid="stTable"] { filter: invert(.92) hue-rotate(180deg); }'
@@ -391,10 +438,11 @@ elif page.endswith("Today"):
                ("Cold-water splash", "1 min", "drop", "cool water on face and wrists", "#0369A1"),
                ("Write it down", "5 min", "pen", "3 lines: what, why, next step", "#BE123C")]
     order = library if not checks or last_p < .5 else [library[0], library[5], library[2], library[1]] + library[3:5] + [library[6]]
-    cols = st.columns(len(order))
+    cols = st.columns(4) + st.columns(4)
     for c, (name, dur, ic, desc, bg) in zip(cols, order):
-        c.markdown(f'<div class="tile" style="background:linear-gradient(160deg,{bg},#0F172A)"><div class="ti">{svg(ic, 26, "white")}</div>'
-                   f'<div class="tn">{name}</div><div class="td">{dur} · {desc}</div></div>', unsafe_allow_html=True)
+        c.markdown(f'<div class="tile" style="background:linear-gradient(150deg,{bg} 0%,{bg}CC 55%,#0F172A 130%)">'
+                   f'<div class="ttop"><span class="ti">{svg(ic, 22, "white")}</span><span class="dur">{dur}</span></div>'
+                   f'<div class="tn">{name}</div><div class="td">{desc}</div></div>', unsafe_allow_html=True)
         r = c.feedback("stars", key=f"rate_{name}")
         if r is not None:
             ss.ratings[name] = r + 1
@@ -736,10 +784,10 @@ elif page.endswith("timeline"):
 # ======================================================================= NOISE
 elif page.endswith("noisy wrist data"):
     st.markdown(hd("filter", "Fixing the noisy wrist data", "title"), unsafe_allow_html=True)
-    st.markdown('<div class="sub">Our professor\'s concern, measured and fixed. Every number is checked against the '
+    st.markdown('<div class="sub">Wrist data is noisy. Here it is measured and fixed. Every number is checked against the '
                 'chest ECG recorded at the same time.</div>', unsafe_allow_html=True)
     m = ["Naive wrist (mid-term method)", "Robust beats", "Robust beats + reliability gate"]
-    lbl = {"Naive wrist (mid-term method)": "Mid-term method", "Robust beats": "+ robust beat cleaning",
+    lbl = {"Naive wrist (mid-term method)": "Basic method", "Robust beats": "+ robust beat cleaning",
            "Robust beats + reliability gate": "+ chest-trained reliability gate"}
     k = st.columns(3)
     for i, mm in enumerate(m):
@@ -772,7 +820,7 @@ elif page.endswith("noisy wrist data"):
     q["minute"] = (q.t + 60) / 60
     f = go.Figure()
     f.add_trace(go.Scatter(x=q.minute, y=q.chest_hr, mode="markers", name="Chest ECG (truth)", marker=dict(color=BLUE, size=5)))
-    f.add_trace(go.Scatter(x=q.minute, y=q.hr_naive, mode="markers", name="Wrist, mid-term method", marker=dict(color=GREY, size=5)))
+    f.add_trace(go.Scatter(x=q.minute, y=q.hr_naive, mode="markers", name="Wrist, basic method", marker=dict(color=GREY, size=5)))
     qq = q[q.p_reliable >= .5]
     f.add_trace(go.Scatter(x=qq.minute, y=qq.hr, mode="markers", name="Wrist, cleaned + gated", marker=dict(color=RED, size=5)))
     f.update_layout(**PLOT, height=360, xaxis_title="Minutes into session", yaxis_title="Heart rate (bpm)",
@@ -784,7 +832,7 @@ elif page.endswith("H2"):
     st.markdown(hd("flask", "Hypotheses from our proposal", "title"), unsafe_allow_html=True)
     st.markdown('<div class="sub">Wrist-only inputs at test time. Leave-One-Subject-Out validation, no random '
                 'window splits, no label-derived features.</div>', unsafe_allow_html=True)
-    st.markdown('<div class="h">Proposal checklist (mid-term PPT → what was delivered)</div>', unsafe_allow_html=True)
+    st.markdown('<div class="h">Proposal checklist (what we proposed → what was delivered)</div>', unsafe_allow_html=True)
     st.dataframe(pd.DataFrame([
         ["Wrist-only signals detect stress (H1)", "Done", "AUROC 0.96–0.99 on unseen people (LOSO); 0.72 on a 2nd dataset"],
         ["Per-subject normalisation vs no normalisation", "Done", "+0.03 AUROC, worst person 0.67 → 0.93 (p = 0.26, n = 15)"],
@@ -797,7 +845,7 @@ elif page.endswith("H2"):
         ["Brier score", "Done", "0.053 vs 0.060 for the base rate"],
         ["Lead time", "Done", "Median 3.4 min, 11 of 15 onsets warned"],
         ["Exclude label-derived features (e.g. stress_ratio)", "Done", "Features come from signals only"],
-        ["Professor's concern: noisy data", "Done", "Chest-ECG-trained reliability gate: wrist HR error under stress 18.6 → 6.4 bpm"],
+        ["Noisy, unreliable wrist data", "Done", "Chest-ECG-trained reliability gate: wrist HR error under stress 18.6 → 6.4 bpm"],
         ["Beyond the proposal", "Extra", "External validation (33 people), exercise false alarms 40% → 3%, manual check, model card"],
     ], columns=["Proposed", "Status", "Evidence"]), hide_index=True, width="stretch")
     t = h1tests.set_index(["A", "B"])
@@ -824,7 +872,7 @@ elif page.endswith("H2"):
     c2.markdown(f"""
 - **Wrist-only detection works:** AUROC up to {h1.AUROC.max():.2f} on unseen people. **H1 supported.**
 - **Personal normalisation vs none (same RF):** +{t.loc[('Naive wrist + personal normalisation, RF','Naive wrist, no normalisation, RF'),'mean_diff']:.3f} AUROC and the worst person improves 0.67 → 0.93, but p = {p_norm:.2f} with 15 people, so **H0₁ is not rejected** for this comparison.
-- **Cleaned + normalised RF vs mid-term LogReg baseline:** better for 10 of 15 people, p = {p_lr:.3f}, so **H0₁ is rejected**.
+- **Cleaned + normalised RF vs basic LogReg baseline:** better for 10 of 15 people, p = {p_lr:.3f}, so **H0₁ is rejected**.
 - **Everyday trade-off:** absolute sweat and temperature levels drift over hours, which raised false alarms during relaxing activities to {hd.loc['Cleaned wrist + normalisation, RF','false_alarm_other_calm']*100:.0f}%. The app's final model drops them: AUROC {hd.loc['FINAL: cleaned, drift-robust, normalised RF','AUROC']:.2f}, false alarms {hd.loc['FINAL: cleaned, drift-robust, normalised RF','false_alarm_other_calm']*100:.1f}%.
 - Distilling a chest-HR teacher into the wrist model hurt (AUROC 0.91), so the chest is used for reliability instead.
 """)
