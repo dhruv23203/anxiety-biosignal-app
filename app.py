@@ -99,7 +99,7 @@ with st.sidebar:
     st.markdown("## ⌚ StressSense")
     st.caption("Everyday stress early-warning from a smartwatch · Group 26 · IIIT Delhi")
     page = st.radio("Go to", ["🏠  Overview", "✍️  Check my stress now", "⌚  My stress timeline", "🧹  Fixing noisy wrist data",
-                              "🧪  Hypotheses H1 & H2", "🧾  Validation & model card", "📄  Methods"], label_visibility="collapsed")
+                              "🧪  Hypotheses H1 & H2", "🧾  Validation & model card", "📄  Methods"], label_visibility="collapsed", key="nav")
     st.markdown("---")
     st.caption("Needs only a wrist device. Chest-strap ECG was used once, during training, as ground truth. "
                "Research prototype, not a medical device.")
@@ -150,108 +150,156 @@ if page.endswith("Overview"):
     c[2].markdown(card("🧹", "Signal-quality check", "Shows how much of your data was reliable, so you know when to "
                        "trust the reading."), unsafe_allow_html=True)
     st.write("")
-    st.markdown('<div class="note">👉 Open <b>My stress timeline</b> and pick a real held-out session, or upload '
-                'your own watch export.</div>', unsafe_allow_html=True)
+
+    def _go(target):
+        st.session_state.nav = target
+
+    c = st.columns([1, 1, 2])
+    c[0].button("✍️  Check my stress now", type="primary", width="stretch", on_click=_go,
+                args=("✍️  Check my stress now",))
+    c[1].button("⌚  See a stress timeline", width="stretch", on_click=_go, args=("⌚  My stress timeline",))
 
 # ======================================================================= MANUAL ENTRY
 elif page.endswith("Check my stress now"):
     mm = manual_models()
     val = mm["validation"]
+    F = mm["features"]
     st.markdown('<div class="title">✍️ Check my stress now</div>', unsafe_allow_html=True)
-    st.markdown('<div class="sub">No upload needed. Type in a few numbers from your watch or phone health app. '
-                f'This model was validated on people it never saw: detection AUROC {val["detect"]["AUROC"]:.2f}, '
-                f'early-warning AUROC {val["onset"]["AUROC"]:.2f}.</div>', unsafe_allow_html=True)
-    presets = {"Calm": dict(hr_rest=68, hr_now=69, hr_3=68, hrv_rest=60, hrv_now=62, t_now=33.4, t_3=33.4),
-               "Getting tense": dict(hr_rest=68, hr_now=76, hr_3=76, hrv_rest=60, hrv_now=58, t_now=33.4, t_3=33.4),
-               "Stressed": dict(hr_rest=68, hr_now=95, hr_3=90, hrv_rest=60, hrv_now=38, t_now=33.1, t_3=33.3)}
-    for k, v in presets["Calm"].items():
-        st.session_state.setdefault(k, v)
-    st.write("Try an example:")
-    b = st.columns(6)
-    for i, name in enumerate(presets):
-        if b[i].button(name, width="stretch"):
-            for k, v in presets[name].items():
-                st.session_state[k] = v
-            st.rerun()
-    left, right = st.columns([1, 1.15], gap="large")
+    st.markdown('<div class="sub">Read a few numbers off your watch or phone health app, press <b>Check now</b>. '
+                f'Validated on people the model never saw: detection AUROC {val["detect"]["AUROC"]:.2f}, '
+                f'early warning AUROC {val["onset"]["AUROC"]:.2f}.</div>', unsafe_allow_html=True)
+    ss = st.session_state
+    ss.setdefault("history", [])
+    defaults = dict(hr_rest=68, hrv_rest=60, hr_now=70, hr_3=69, hrv_now=60, t_now=33.4, t_3=33.4)
+    for k, v in defaults.items():
+        ss.setdefault(k, v)
+    presets = {"Calm": dict(hr_now=69, hr_3=68, hrv_now=62, t_now=33.4, t_3=33.4),
+               "Getting tense": dict(hr_now=76, hr_3=76, hrv_now=58, t_now=33.4, t_3=33.4),
+               "Stressed": dict(hr_now=95, hr_3=90, hrv_now=38, t_now=33.1, t_3=33.3)}
+
+    left, right = st.columns([1, 1.2], gap="large")
     with left:
         with st.container(border=True):
-            st.markdown("**❤️ Heart rate (bpm)**")
-            c = st.columns(3)
-            hr_rest = c[0].number_input("Your usual resting", 35, 120, key="hr_rest",
-                                        help="Your normal resting heart rate (most watches show this daily).")
-            hr_now = c[1].number_input("Right now", 35, 200, key="hr_now")
-            hr_3 = c[2].number_input("3 minutes ago", 35, 200, key="hr_3")
-            st.markdown("**〰️ Heart-rate variability, HRV (ms)**")
+            st.markdown("**Step 1 · Your normal (set once)**")
             c = st.columns(2)
-            hrv_rest = c[0].number_input("Your usual HRV", 5, 250, key="hrv_rest",
-                                         help="Typical HRV when relaxed. Use the same kind of HRV (SDNN or RMSSD) for both boxes.")
-            hrv_now = c[1].number_input("HRV right now", 5, 250, key="hrv_now")
-            st.markdown("**🌡️ Skin temperature (°C, optional)**")
-            use_t = st.toggle("My watch shows skin temperature", value=True)
+            c[0].number_input("Resting heart rate (bpm)", 35, 120, key="hr_rest",
+                              help="Most watches show this daily, e.g. 'Resting HR'.")
+            c[1].number_input("Usual HRV when relaxed (ms)", 5, 250, key="hrv_rest",
+                              help="Use the same HRV type (SDNN or RMSSD) as you enter below.")
+        st.caption("Fill example values:")
+        b = st.columns(3)
+        for i, name in enumerate(presets):
+            if b[i].button(name, width="stretch", key=f"pre_{name}"):
+                for k, v in presets[name].items():
+                    ss[k] = v
+                st.rerun()
+        with st.form("check"):
+            st.markdown("**Step 2 · Right now**")
             c = st.columns(2)
-            t_now = c[0].number_input("Now", 25.0, 40.0, step=0.1, format="%.1f", key="t_now", disabled=not use_t)
-            t_3 = c[1].number_input("3 minutes ago", 25.0, 40.0, step=0.1, format="%.1f", key="t_3", disabled=not use_t)
-            activity = st.radio("**🏃 What were you doing in the last few minutes?**",
-                                ["Sitting or standing still", "Walking", "Exercising"], horizontal=True)
+            c[0].number_input("Heart rate now (bpm)", 35, 200, key="hr_now")
+            c[1].number_input("Heart rate 3 min ago (bpm)", 35, 200, key="hr_3")
+            st.number_input("HRV now (ms)", 5, 250, key="hrv_now")
+            use_t = st.checkbox("My watch shows skin temperature", value=True)
+            c = st.columns(2)
+            c[0].number_input("Skin temp now (°C)", 25.0, 40.0, step=0.1, format="%.1f", key="t_now")
+            c[1].number_input("Skin temp 3 min ago (°C)", 25.0, 40.0, step=0.1, format="%.1f", key="t_3")
+            activity = st.radio("Last few minutes I was…", ["Sitting / still", "Walking", "Exercising"], horizontal=True)
+            feel = st.select_slider("How stressed do you feel? (optional, 1–10)", options=list(range(1, 11)), value=3)
+            go_btn = st.form_submit_button("🔍  Check now", type="primary", width="stretch")
+
     with right:
-        if activity != "Sitting or standing still":
+        if go_btn:
+            ts = pd.Timestamp.now(tz="Asia/Kolkata").strftime("%H:%M:%S")
+            if activity != "Sitting / still":
+                ss.history.append({"time": ts, "stress": np.nan, "early_warning": np.nan, "status": "Not scored (active)",
+                                   "you_felt": feel, "hr": ss.hr_now})
+                ss.last = {"active": True}
+            else:
+                x = {"hr_delta": ss.hr_now - ss.hr_rest, "hr_trend": ss.hr_now - ss.hr_3,
+                     "hrv_ratio": ss.hrv_now / max(ss.hrv_rest, 1), "temp_trend": (ss.t_now - ss.t_3) if use_t else 0.0}
+                rng = mm["ranges"]
+                clipped = {k: float(np.clip(v, rng[k][0], rng[k][1])) for k, v in x.items()}
+                X = pd.DataFrame([clipped])[F]
+                p = float(mm["models"]["detect"].predict_proba(X)[0, 1])
+                po = float(mm["models"]["onset"].predict_proba(X)[0, 1])
+                calm = {"hr_delta": 0.0, "hr_trend": 0.0, "hrv_ratio": 1.0, "temp_trend": 0.0}
+                contrib = {}
+                for f in F:
+                    X2 = X.copy(); X2[f] = calm[f]
+                    contrib[f] = p - float(mm["models"]["detect"].predict_proba(X2)[0, 1])
+                lab, _ = status_of(p)
+                ss.history.append({"time": ts, "stress": round(p * 100), "early_warning": round(po / .064, 1),
+                                   "status": lab, "you_felt": feel, "hr": ss.hr_now})
+                ss.last = {"active": False, "x": x, "p": p, "po": po, "contrib": contrib,
+                           "clipped": any(abs(clipped[k] - x[k]) > 1e-9 for k in x)}
+        last = ss.get("last")
+        if not last:
+            st.markdown(card("👈", "Enter your numbers and press Check now",
+                             "You'll get your stress level, an early-warning score for the next 1–5 minutes, and what "
+                             "is driving it. Each check is added to today's log below."), unsafe_allow_html=True)
+        elif last["active"]:
             st.markdown(f'<div class="status" style="background:{GREY}"><div class="l">Result</div>'
-                        '<div class="v">Not scored during activity</div></div>', unsafe_allow_html=True)
-            st.write("")
-            st.info("Movement raises heart rate for reasons that have nothing to do with stress, and it makes wrist "
-                    "readings unreliable. Sit still for 3 to 5 minutes, then check again.")
+                        '<div class="v">Not scored while moving</div></div>', unsafe_allow_html=True)
+            st.info("Movement raises heart rate for reasons unrelated to stress and makes wrist readings unreliable. "
+                    "Sit still for 3–5 minutes, then check again.")
         else:
-            F = mm["features"]
-            x = {"hr_delta": hr_now - hr_rest, "hr_trend": hr_now - hr_3, "hrv_ratio": hrv_now / max(hrv_rest, 1),
-                 "temp_trend": (t_now - t_3) if use_t else 0.0}
-            X = pd.DataFrame([x])[F]
-            p = float(mm["models"]["detect"].predict_proba(X)[0, 1])
-            po = float(mm["models"]["onset"].predict_proba(X)[0, 1])
+            p, po, x = last["p"], last["po"], last["x"]
             lab, colr = status_of(p)
             fig = go.Figure(go.Indicator(mode="gauge+number", value=round(p * 100), number={"suffix": "%"},
-                                         title={"text": "Stress level"},
-                                         gauge={"axis": {"range": [0, 100]}, "bar": {"color": INK, "thickness": .25},
+                                         gauge={"axis": {"range": [0, 100], "tickvals": [0, 30, 50, 100]},
+                                                "bar": {"color": INK, "thickness": .25},
                                                 "steps": [{"range": [0, 30], "color": "#DCF5E7"},
                                                           {"range": [30, 50], "color": "#FDEFD3"},
                                                           {"range": [50, 100], "color": "#FFE4E4"}]}))
-            fig.update_layout(**PLOT, height=250)
-            g1, g2 = st.columns([1.3, 1])
+            fig.update_layout(**PLOT, height=230, title="Stress level")
+            g1, g2 = st.columns([1.2, 1])
             g1.plotly_chart(fig, width="stretch")
             g2.markdown(f'<div class="status" style="background:{colr}"><div class="l">You are</div>'
                         f'<div class="v">{lab}</div></div>', unsafe_allow_html=True)
             g2.write("")
-            base = 0.064  # share of calm minutes that precede a stress onset in the training data
-            warn = po >= 2 * base and p < .5
-            g2.markdown(kpi(f"{po / base:.1f}×", "your usual chance of a stress episode in the next 1–5 min",
-                            AMBER if warn else INK, "⚠️ early warning" if warn else f"model probability {po*100:.0f}%"),
+            warn = po >= 2 * .064 and p < .5
+            g2.markdown(kpi(f"{po / .064:.1f}×", "your usual chance of a stress episode in the next 1–5 min",
+                            AMBER if warn else INK, "⚠️ early warning" if warn else "no early warning"),
                         unsafe_allow_html=True)
-            # what drives it: change in score when each input is set to its calm value
-            calm = {"hr_delta": 0.0, "hr_trend": 0.0, "hrv_ratio": 1.0, "temp_trend": 0.0}
-            names = {"hr_delta": f"Heart rate {x['hr_delta']:+.0f} bpm vs your rest",
-                     "hr_trend": f"Heart rate {x['hr_trend']:+.0f} bpm in 3 min",
-                     "hrv_ratio": f"HRV at {x['hrv_ratio'] * 100:.0f}% of your usual",
-                     "temp_trend": f"Skin temp {x['temp_trend']:+.1f} °C in 3 min"}
-            contrib = {}
-            for f in F:
-                X2 = X.copy(); X2[f] = calm[f]
-                contrib[names[f]] = p - float(mm["models"]["detect"].predict_proba(X2)[0, 1])
-            cs = pd.Series(contrib).sort_values()
-            f2 = go.Figure(go.Bar(x=cs.values * 100, y=cs.index, orientation="h",
-                                  marker_color=[RED if v > 0 else GREEN for v in cs.values]))
-            f2.update_layout(**PLOT, height=220, title="What is driving your score (percentage points)")
-            st.plotly_chart(f2, width="stretch")
-            out = [k for k, v in mm["ranges"].items() if not (v[0] <= x[k] <= v[1])]
-            if out:
-                st.warning("Some values are outside what the model saw in training, so treat this result with caution.")
+            names = {"hr_delta": f"Heart rate {x['hr_delta']:+.0f} bpm vs your normal",
+                     "hr_trend": f"Heart rate {x['hr_trend']:+.0f} bpm in the last 3 min",
+                     "hrv_ratio": f"HRV {x['hrv_ratio'] * 100:.0f}% of your normal",
+                     "temp_trend": f"Skin temperature {x['temp_trend']:+.1f} °C in 3 min"}
+            up = {names[k]: v for k, v in last["contrib"].items() if v >= .02}
+            st.markdown("**Why this result**")
+            if up:
+                for k, v in sorted(up.items(), key=lambda kv: -kv[1]):
+                    st.markdown(f"- 🔺 {k} (adds {v * 100:.0f} points)")
+            else:
+                st.markdown("- ✅ Nothing stands out: your readings are close to your normal.")
+            if last["clipped"]:
+                st.caption("Some readings were outside the range seen in training and were capped.")
             if p >= .5:
-                st.markdown('<div class="note">Try 2 minutes of slow breathing (inhale 4 s, exhale 6 s), then check '
-                            'again. If you feel this way often, talk to a counsellor or doctor.</div>',
+                st.markdown('<div class="note">💨 Try 2 minutes of slow breathing (in 4 s, out 6 s), then check again. '
+                            'If this happens often, consider talking to a counsellor or doctor.</div>',
                             unsafe_allow_html=True)
             elif warn:
-                st.markdown('<div class="note">Your body is trending toward stress. A short pause or a few slow '
+                st.markdown('<div class="note">⏰ Your body is trending toward stress. A short pause or a few slow '
                             'breaths now can head it off.</div>', unsafe_allow_html=True)
+        if ss.history:
+            st.markdown('<div class="h">Today\'s log</div>', unsafe_allow_html=True)
+            hist = pd.DataFrame(ss.history)
+            if hist.stress.notna().sum() > 1:
+                f = go.Figure()
+                f.add_trace(go.Scatter(x=hist.time, y=hist.stress, mode="lines+markers", name="Model stress %",
+                                       line=dict(color=INK, width=3)))
+                f.add_trace(go.Scatter(x=hist.time, y=hist.you_felt * 10, mode="markers", name="You felt (×10)",
+                                       marker=dict(color=PURPLE, size=10, symbol="diamond")))
+                f.update_layout(**PLOT, height=230, yaxis_range=[0, 105], legend=dict(orientation="h", y=1.15))
+                st.plotly_chart(f, width="stretch")
+            st.dataframe(hist.rename(columns={"stress": "stress %", "early_warning": "warning ×", "you_felt": "you felt",
+                                              "hr": "HR"}), hide_index=True, width="stretch")
+            c = st.columns(2)
+            c[0].download_button("⬇️ Download my log", hist.to_csv(index=False), "stresssense_log.csv", width="stretch")
+            if c[1].button("Clear log", width="stretch"):
+                ss.history = []; ss.pop("last", None); st.rerun()
     st.caption("Screening aid for research, not a diagnosis. Stress and anxiety need a professional assessment.")
+
 
 # ======================================================================= TIMELINE
 elif page.endswith("timeline"):
@@ -421,6 +469,22 @@ elif page.endswith("H2"):
     st.markdown('<div class="title">🧪 Hypotheses from our proposal</div>', unsafe_allow_html=True)
     st.markdown('<div class="sub">Wrist-only inputs at test time. Leave-One-Subject-Out validation, no random '
                 'window splits, no label-derived features.</div>', unsafe_allow_html=True)
+    st.markdown('<div class="h">Proposal checklist (mid-term PPT → what was delivered)</div>', unsafe_allow_html=True)
+    st.dataframe(pd.DataFrame([
+        ["Wrist-only signals detect stress (H1)", "✅", "AUROC 0.96–0.99 on unseen people (LOSO); 0.72 on a 2nd dataset"],
+        ["Per-subject normalisation vs no normalisation", "✅", "+0.03 AUROC, worst person 0.67 → 0.93 (p = 0.26, n = 15)"],
+        ["Logistic Regression baseline", "✅", "Cleaned + normalised RF beats it for 10/15 people (p = 0.03)"],
+        ["AUROC and PR-AUC under LOSO", "✅", "All tables on this page"],
+        ["No random window splits (leakage)", "✅", "Leave-one-subject-out only; calibration minutes excluded from testing"],
+        ["Predict onset 1–5 min ahead with data up to t (H2)", "✅", "AUROC 0.88 (WESAD); trend features use only past windows"],
+        ["Only currently non-stressed windows for H2", "✅", "Windows overlapping a stress block removed"],
+        ["Persistence and random-chance baselines", "✅", "0.82 and 0.50 vs 0.88"],
+        ["Brier score", "✅", "0.053 vs 0.060 for the base rate"],
+        ["Lead time", "✅", "Median 3.4 min, 11 of 15 onsets warned"],
+        ["Exclude label-derived features (e.g. stress_ratio)", "✅", "Features come from signals only"],
+        ["Professor's concern: noisy data", "✅", "Chest-ECG-trained reliability gate: wrist HR error under stress 18.6 → 6.4 bpm"],
+        ["Beyond the proposal", "➕", "External validation (33 people), exercise false alarms 40% → 3%, manual check, model card"],
+    ], columns=["Proposed", "Status", "Evidence"]), hide_index=True, width="stretch")
     t = h1tests.set_index(["A", "B"])
     p_norm = t.loc[("Naive wrist + personal normalisation, RF", "Naive wrist, no normalisation, RF"), "wilcoxon_p"]
     p_lr = t.loc[("Cleaned wrist + normalisation, RF", "Mid-term: naive wrist, no normalisation, LogReg"), "wilcoxon_p"]
