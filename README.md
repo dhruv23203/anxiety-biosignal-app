@@ -69,3 +69,15 @@ via `research/catsa_windows.py` and `research/multi_dataset_v3.py`. Stress-Predi
 
 The weighted model has the best average over the four studies (0.745 vs 0.711), at the cost of WESAD accuracy and
 more false alarms while relaxing.
+
+## Update: temporal context features
+Each window also gets the last-minute average (`_m6`) and 3-minute change (`_d18`) of every personal z-feature, computed
+from past windows only (`watch.context_features`, `research/context_features.py`). Person-grouped 10-fold CV:
+
+| Model | WESAD | PhysioNet | Stress-Predict (external) | CATSA | Exercise FA | Relaxing FA |
+|---|---|---|---|---|---|---|
+| No context | 0.856 | 0.745 | 0.635 | 0.730 | 2.7% | 10.9% |
+| **+ last-minute average and 3-min change (app model)** | 0.900 | 0.772 | 0.629 | 0.826 | 1.6% | 7.7% |
+
+Stress-Predict's low transfer matches Prajod et al. 2024 ("Stressor Type Matters!", arXiv 2405.09563): stressor type,
+not device, drives cross-dataset generalisation.

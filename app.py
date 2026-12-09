@@ -1415,7 +1415,30 @@ elif page.endswith("model card"):
         st.markdown("""**What we chose and why:** the old model scored only 0.59 on CATSA people, so it was overfitting to
 the WESAD lab. Training with CATSA at reduced weight (0.35) lifts CATSA to 0.74 and nudges PhysioNet and the external
 Stress-Predict test up, while WESAD falls from 0.91 to 0.86 and false alarms while relaxing rise from 6% to 11%. Averaged
-over all four studies it is the best model (0.745 vs 0.711), so the app now uses it. Full weight was worse on WESAD (0.84).""")
+over all four studies it beats the old model (0.745 vs 0.711). Full weight was worse on WESAD (0.84). Section 2d then
+wins back most of the WESAD loss.""")
+    if os.path.exists("data/combined/context_detection.csv"):
+        cx = pd.read_csv("data/combined/context_detection.csv")
+        st.markdown('<div class="h">2d · Looking at the last few minutes, not just this one</div>', unsafe_allow_html=True)
+        st.markdown("Stress builds over minutes, while a single 60-second window is noisy. Studies on wearable stress "
+                    "detection report gains from adding temporal context, so each window now also gets **the average of the "
+                    "last minute** and **the change over the last 3 minutes** for every signal. Only past data is used, so "
+                    "it works live. Same four studies, same person-grouped test, Stress-Predict still never trained on.")
+        cols = ["WESAD AUROC", "PhysioNet stress AUROC", "Stress-Predict AUROC", "CATSA AUROC"]
+        f = go.Figure()
+        for i, (_, r) in enumerate(cx.iterrows()):
+            f.add_trace(go.Bar(name=r.model, x=[c.replace(" AUROC", "").replace(" stress", "") for c in cols],
+                               y=[r[c] for c in cols], marker_color=[GREY, BLUE, RED][i % 3],
+                               text=[f"{r[c]:.2f}" for c in cols], textposition="outside"))
+        f.update_layout(**PLOT, barmode="group", height=380, yaxis=dict(range=[.5, 1.02], title="AUROC per unseen person"),
+                        legend=dict(orientation="h", y=1.2))
+        st.plotly_chart(f, width="stretch", theme=None, config=NOZOOM)
+        st.dataframe(cx.set_index("model").round(3), width="stretch")
+        st.markdown("""**Result:** the average over the four studies rises from 0.74 to 0.78. WESAD is back to 0.90,
+PhysioNet goes to 0.77 and CATSA to 0.83, while false alarms fall during exercise (2.7% → 1.6%) and while relaxing
+(10.9% → 7.7%). Stress-Predict stays around 0.63: its stressors (an interview and a Stroop test with short rests) differ
+from the others, matching published work showing that the **type of stressor**, more than the device, decides how well
+a model transfers to a new study.""")
     if on is not None:
         st.markdown('<div class="h">3 · Early warning (H2) on both datasets</div>', unsafe_allow_html=True)
         st.dataframe(on.T.round(3), width="stretch")

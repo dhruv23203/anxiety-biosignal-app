@@ -130,3 +130,12 @@ class Ens:
 
     def predict_proba(self, X):
         return np.mean([m.predict_proba(X) for m in self.ms], axis=0)
+
+
+def context_features(df, feats):
+    """Last-minute average (_m6) and 3-minute change (_d18) of each feature, using only past windows."""
+    out = df.copy()
+    for f in feats:
+        out[f"{f}_m6"] = df[f].fillna(0).rolling(6, min_periods=1).mean()
+        out[f"{f}_d18"] = df[f] - df[f].shift(18)
+    return out

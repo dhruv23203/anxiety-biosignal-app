@@ -1,6 +1,6 @@
 """Run the trained wrist-only models on a person's watch data."""
 import io, zipfile, joblib, numpy as np, pandas as pd
-from watch import extract, personal_z, add_trends, WIN, EDA_FEATS, TEMP_FEATS
+from watch import extract, personal_z, add_trends, context_features, WIN, EDA_FEATS, TEMP_FEATS
 
 HRF = ["hr", "hr_sd", "rr_sdnn", "hr_slope"]
 
@@ -98,6 +98,7 @@ def run(data, models, ref_mode="auto", ref_minutes=5):
         df[f"zg_{f}"] = np.where(bad & np.isin(f, HRF), 0.0, z[f]) if f in HRF else z[f]
     zf_all = [f"zg_{f}" for f in feats]
     df = add_trends(df, zf_all)
+    df = context_features(df, [f"zg_{f}" for f in HRF + ["motion"] + ["eda_tonic_slope", "eda_phasic_sd", "scr_count", "temp_slope"] if f"zg_{f}" in df])
     df["raw_motion"] = df.motion
     if group == "full" and "detect_combined" in models:  # final model: trained on WESAD + PhysioNet incl. exercise
         # onset: the WESAD-trained model validated best (H2); combined-data onset did not generalise
