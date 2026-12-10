@@ -2,7 +2,7 @@ streamlit>=1.40
 pandas
 numpy
 scipy
-scikit-learn
+scikit-learn==1.9.1
 neurokit2
 plotly
 joblib
